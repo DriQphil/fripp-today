@@ -44,6 +44,7 @@ button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px soli
 <nav id="days" aria-label="Choose a day"></nav>
 <style>
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));column-gap:44px;padding-bottom:22px}
+.night{position:relative}#moon{position:absolute;right:0;top:18px;width:68px;height:68px}.night #sBig,.night #sTxt{padding-right:84px}
 section{border-top:1px solid var(--line);padding:16px 0 18px}h2{font-size:18px;color:var(--soft);font-weight:500}.big{font-size:34px;margin:4px 0 4px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:3px 16px;margin:10px 0 0}dt{color:var(--soft)}dd{margin:0;text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
 footer{background:var(--sea);color:#fff;padding-block:18px 30px;font-size:15px}footer summary{cursor:pointer;font-weight:600;min-height:32px}footer p{margin-top:8px;max-width:70ch}footer a{color:#fff}
@@ -51,7 +52,7 @@ footer{background:var(--sea);color:#fff;padding-block:18px 30px;font-size:15px}f
 <main class="wrap">
 <section><h2>Tide</h2><div class="big" id="tBig">…</div><p id="tTxt"></p><dl id="tDl"></dl></section>
 <section><h2>Weather</h2><div class="big" id="wBig">…</div><p id="wTxt"></p><dl id="wDl"></dl></section>
-<section><h2 id="sH">Tonight's stars</h2><div class="big" id="sBig">…</div><p id="sTxt"></p><dl id="sDl"></dl></section>
+<section class="night"><svg id="moon" viewBox="-34 -34 68 68" role="img"></svg><h2 id="sH">Tonight's stars</h2><div class="big" id="sBig">…</div><p id="sTxt"></p><dl id="sDl"></dl></section>
 </main>
 <footer><div class="wrap"><details><summary>Where these numbers come from</summary>
 <p>High and low tides are NOAA predictions for Fripps Inlet, in feet above average low water. The curve between them is an estimate. Daylight hours are drawn wider than night hours. Wind and storms can push the real water higher or lower.</p>
@@ -462,6 +463,11 @@ function axis(a,b,u,w){const f=(u.set-u.rise)/(b-a),share=.3+.7*f,wn=f*(1-share)
  const T=C[N];return{x:t=>{const q=Math.max(0,Math.min(N,(t-a)/st)),i=Math.min(N-1,Math.floor(q));return(C[i]+(C[i+1]-C[i])*(q-i))/T*w},t:X=>{const v=X/w*T;let i=0;while(i<N-1&&C[i+1]<v)i++;return a+(i+(v-C[i])/(C[i+1]-C[i]))*st}}}
 const cloud=(X,Y,k,f)=>`<path transform="translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${k.toFixed(2)})" d="M-27 12a10 10 0 0 1 1-20 15 15 0 0 1 28-6 12 12 0 0 1 19 9 9 9 0 0 1 5 17z" fill="${f}"/>`;
 
+// The moon as it looks tonight: right side lit while it grows, left side while it shrinks
+const moon=(X,Y,R,p)=>{const g=p<=.5,q=g?p:1-p,rx=(Math.abs(Math.cos(2*Math.PI*q))*R).toFixed(2);return`<g transform="translate(${X.toFixed(1)} ${Y.toFixed(1)})${g?'':' scale(-1 1)'}"><circle r="${R}" fill="#3a4668"/><path d="M0 ${-R}A${R} ${R} 0 0 1 0 ${R}A${rx} ${R} 0 0 ${q<.25?0:1} 0 ${-R}Z" fill="#fbf3d5"/></g>`};
+// Middle of the longest stretch between two times when the moon is up, if it is up for an hour or more
+const upMid=(f,t)=>{let best=null,st=null;for(let q=f;q<=t+6e5;q+=6e5){const o=q<=t&&moonUp(q)>0;if(o&&st===null)st=q;if(!o&&st!==null){if(q-st>=H&&(!best||q-st>best[1]-best[0]))best=[st,q];st=null}}return best&&(best[0]+best[1])/2};
+
 /* ---- drawing ---- */
 function draw(){const el=$('scene'),w=el.clientWidth;if(!w||!sel)return;const h=340,a=mid(sel),b=mid(addDay(sel,1)),u=sun(sel),ax=axis(a,b,u,w),x=ax.x,y=v=>122+(8.4-v)/10*100;
  const key0=[[a-H,'#0c1f45'],[u.dawn,'#0c1f45'],[u.rise-H*.4,'#6c5b92'],[u.rise,'#ffab85'],[u.rise+H,'#a9dcec'],[u.set-H,'#a9dcec'],[u.set,'#ff9d78'],[u.set+H*.4,'#6c5b92'],[u.dark,'#0c1f45'],[b+H,'#0c1f45']],lit=t=>t>u.rise-H*.4&&t<u.set+H*.4;
@@ -472,6 +478,7 @@ function draw(){const el=$('scene'),w=el.clientWidth;if(!w||!sel)return;const h=
  const noon=(u.rise+u.set)/2,sx=x(noon),ns=[-1,0,1].map(q=>sky(noon+q*H)).filter(Boolean),nc=ns.length?ns.reduce((q,k)=>q+k.c,0)/ns.length:0,dim=nc>85?.35:nc>60?.7:1;
  if(nc<30)for(let i=0;i<12;i++){const g=i*Math.PI/6;s+=`<path d="M${(sx+Math.cos(g)*24).toFixed(1)} ${(74+Math.sin(g)*24).toFixed(1)}L${(sx+Math.cos(g)*32).toFixed(1)} ${(74+Math.sin(g)*32).toFixed(1)}" stroke="#ffc93c" stroke-width="3" stroke-linecap="round"/>`}
  s+=`<circle cx="${sx}" cy="74" r="26" fill="#ffd45e" opacity="${.3*dim}"/><circle cx="${sx}" cy="74" r="18" fill="#ffd045" opacity="${dim}"/>`;
+ const mt=upMid(u.set+H*.5,b)??upMid(a,u.rise-H*.5);if(mt){const mp=SunCalc.getMoonIllumination(new Date(mt)).phase,mx=Math.max(20,Math.min(w-20,x(mt)));if(mp>.03&&mp<.97)s+=`<circle cx="${mx}" cy="62" r="20" fill="#fbf3d5" opacity=".13"/>`+moon(mx,62,13,mp)}
  const nC=Math.round(w/42);for(let i=0;i<nC;i++){const X=(i+.5)*w/nC,t=ax.t(X),k=sky(t),j1=rnd();if(!k||k.c<25||(k.c<45?i%3!==1:k.c<65&&i%2))continue;const Y=70+j1*20,z=.5+k.c/100*.55,day=lit(t);
   if(k.rain)for(let q=-1;q<=1;q++)s+=`<path d="M${(X+q*13).toFixed(1)} ${(Y+18+(q&1)*5).toFixed(1)}l-5 15" stroke="${day?'#2f6f93':'#8fb6d6'}" stroke-width="2.4" stroke-linecap="round"/>`;
   if(k.storm)s+=`<path d="M${(X+3).toFixed(1)} ${(Y+10).toFixed(1)}l-8 15h7l-4 13 13-18h-7l5-10z" fill="#ffd045"/>`;
@@ -511,11 +518,11 @@ function render(){const n=now(),today=key(n);if(!sel||sel<today)sel=today;const 
   if(isT&&D.obs?.a?.length){const c=D.obs.a[0],o=D.obs.a.find(q=>c.t-q.t>=2.5*H&&c.t-q.t<=5*H),d=o?(c.p-o.p)/100/((c.t-o.t)/H)*3:null,w=d==null?'':d<-3.5?', falling fast':d<-1.5?', falling':d>3.5?', rising fast':d>1.5?', rising':', steady';r.push(['Pressure',(c.p/3386.39).toFixed(2)+' in'+w])}else if(isT&&D.err.obs)r.push(['Pressure','Not available']);
   $('wDl').innerHTML=rows(r)}else if(D.err.fc){$('wBig').textContent='No forecast';$('wTxt').textContent=fail;$('wDl').innerHTML=''}else if(D.fc){$('wBig').textContent='No forecast yet';$('wTxt').textContent='';$('wDl').innerHTML=''}
  // stars
- $('sH').textContent=isT?'Tonight’s stars':name+' night’s stars';const pct=Math.round(st.il.fraction*100);
+ $('sH').textContent=isT?'Tonight’s stars':name+' night’s stars';const pct=Math.round(st.il.fraction*100);$('moon').innerHTML=moon(0,0,32,st.il.phase);$('moon').setAttribute('aria-label',`${phase(st.il.phase)}, ${pct}% lit`);
  if(st.v){$('sBig').textContent=st.v;const early=st.rise&&st.e&&Math.abs(st.e-st.rise)<H*.75;
   $('sTxt').textContent=st.v==='Poor'?(st.why==='clouds'?'Too much cloud for most of the night.':'Clear enough, but the moon washes out the faint stars.'):`Best ${st.s<=st.u.dark+6e5?'from full dark at '+clock(st.s):'from '+clock(st.s)} until ${st.toDawn?'dawn':clock(st.e)}${early?', around when the moon comes up':''}.`}
  else if(D.grid||D.err.grid){$('sBig').textContent='No cloud forecast';$('sTxt').textContent='Moon and darkness times are below.'}
- $('sDl').innerHTML=rows([['Fully dark',clock(st.u.dark)],['Moon',`${phase(st.il.phase)}, ${pct}%`],['Moonrise',st.rise?clock(st.rise):null],['Moonset',st.set?clock(st.set):null],['Cloud cover',st.cloud!=null?st.cloud+'% average':null]]);
+ $('sDl').innerHTML=rows([['Fully dark',clock(st.u.dark)],['Moon',`${phase(st.il.phase)}, ${pct}% lit`],['Moonrise',st.rise?clock(st.rise):null],['Moonset',st.set?clock(st.set):null],['Cloud cover',st.cloud!=null?st.cloud+'% average':null]]);
  // sentence
  const bits=[];if(m)bits.push(isT&&nt?`${sent(nt.txt)} tonight, low ${nt.T}°.`:`${sent(m.txt)}, ${dy?'high':'low'} ${m.T}°.`);if(st.v)bits.push(st.v==='Poor'?'Not much of a night for stars.':`${st.v} stars from ${clock(st.s)} until ${st.toDawn?'dawn':clock(st.e)}.`);$('sub').textContent=bits.join(' ');
  $('upd').textContent=D.at?'Updated '+clock(D.at)+' island time.':'';draw()}
