@@ -54,8 +54,9 @@ footer{background:var(--sea);color:#fff;padding-block:18px 30px;font-size:15px}f
 <section><h2 id="sH">Tonight's stars</h2><div class="big" id="sBig">…</div><p id="sTxt"></p><dl id="sDl"></dl></section>
 </main>
 <footer><div class="wrap"><details><summary>Where these numbers come from</summary>
-<p>High and low tides are NOAA predictions for Fripps Inlet, in feet above average low water. The curve between them is an estimate. Wind and storms can push the real water higher or lower.</p>
+<p>High and low tides are NOAA predictions for Fripps Inlet, in feet above average low water. The curve between them is an estimate. Daylight hours are drawn wider than night hours. Wind and storms can push the real water higher or lower.</p>
 <p>A day is flagged as a king tide when NOAA predicts 6.6 feet or more at Charleston Harbor, the level South Carolina uses for its king tide notices.</p>
+<p>The sky in the picture follows the weather hour by hour: the forecast for hours to come, and what the Beaufort air station reported for hours gone by. Rain is drawn when its chance is 40% or more.</p>
 <p>Forecasts, cloud cover and warnings come from the National Weather Service. Pressure is read at the Fripp Nearshore buoy, or at the Beaufort air station when the buoy is quiet.</p>
 <p>The star rating weighs forecast cloud cover against moonlight, counting only the hours of full darkness. Sun and moon times are calculated for the island.</p>
 <p>For planning a day out, not for navigation or emergencies.</p></details>
@@ -412,7 +413,7 @@ const kf=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-di
 // Midnight on the island for a YYYY-MM-DD key, whatever time zone the visitor is in
 const mid=k=>{const b=Date.parse(k+'T04:00Z');return key(b)===k&&key(b-1)!==k?b:b+H};
 const addDay=(k,n)=>key(mid(k)+n*24*H+12*H);
-const D={fripp:null,chs:null,fc:null,grid:null,obs:null,alerts:[],next:undefined,err:{}};let sel=null;
+const D={fripp:null,chs:null,fc:null,grid:null,obs:null,past:null,alerts:[],next:undefined,err:{}};let sel=null;
 
 /* ---- live data ---- */
 const get=async u=>{const c=new AbortController,t=setTimeout(()=>c.abort(),15e3);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}};
@@ -429,8 +430,9 @@ async function load(){if(S){Object.assign(D,S);render();return}if(busy)return;bu
  await Promise.all([part('fripp',tides('8668498',addDay(a,-1),addDay(a,9))),
   part('chs',tides('8665530',a,addDay(a,365))),
   part('fc',grid.then(u=>get(u+'/forecast')).then(j=>j.properties.periods.map(p=>({s:Date.parse(p.startTime),e:Date.parse(p.endTime),day:p.isDaytime,T:p.temperature,rain:p.probabilityOfPrecipitation?.value??0,wind:p.windSpeed,dir:p.windDirection,txt:p.shortForecast})))),
-  part('grid',grid.then(get).then(j=>{const f=q=>q.values.map(v=>{const[s,d]=v.validTime.split('/'),m=d.match(/P(?:(\d+)D)?(?:T(?:(\d+)H)?)?/);const t=Date.parse(s);return{s:t,e:t+((+m[1]||0)*24+(+m[2]||0))*H,v:v.value}});return{sky:f(j.properties.skyCover),temp:f(j.properties.temperature)}})),
+  part('grid',grid.then(get).then(j=>{const f=q=>q.values.map(v=>{const[s,d]=v.validTime.split('/'),m=d.match(/P(?:(\d+)D)?(?:T(?:(\d+)H)?)?/);const t=Date.parse(s);return{s:t,e:t+((+m[1]||0)*24+(+m[2]||0))*H,v:v.value}});return{sky:f(j.properties.skyCover),temp:f(j.properties.temperature),pop:f(j.properties.probabilityOfPrecipitation),wx:f(j.properties.weather).map(q=>({s:q.s,e:q.e,v:(q.v||[]).some(z=>z.coverage&&/thunder/.test(z.weather))?'storm':''}))}})),
   part('obs',pressure()),
+  part('past',get(W+'stations/KNBC/observations?limit=30').then(j=>j.features.map(f=>{const m=f.properties.rawMessage||'',c=[['OVC',100],['VV',100],['BKN',75],['SCT',42],['FEW',18],['CLR',0],['SKC',0]].find(([k])=>new RegExp('\\b'+k).test(m.split('RMK')[0]));return{t:Date.parse(f.properties.timestamp),c:c?c[1]:null,rain:/ [-+]?(SH|TS)?(RA|DZ)\b/.test(m.split('RMK')[0]),storm:/ [-+]?TS/.test(m.split('RMK')[0])}}).filter(o=>o.c!=null))),
   part('alerts',get(W+`alerts/active?point=${LAT},${LNG}`).then(j=>j.features.map(f=>({e:f.properties.event,u:f.properties.ends||f.properties.expires,d:f.properties.description,i:f.properties.instruction}))))]);
  D.at=Date.now();busy=0;render()}
 
@@ -450,19 +452,38 @@ function stars(k){const u=sun(k),il=SunCalc.getMoonIllumination(new Date(u.dark)
  for(const[v,min,len]of[['Good',.68,H],['Fair',.4,H/2]]){let a=null;for(let i=0;i<=pts.length;i++){const ok=pts[i]?.q>=min;if(ok&&a===null)a=i;if(!ok&&a!==null){const s=pts[a].t,e=pts[i-1].t+step;if(e-s>=len){o.v=v;o.s=s;o.e=Math.min(e,u.dawn2);o.toDawn=e>=u.dawn2-step;return o}a=null}}}
  o.v='Poor';const mc=pts.reduce((x,p)=>x+p.c,0)/n,mg=pts.reduce((x,p)=>x+p.glow,0)/n;o.why=mc/100>=mg*.75?'clouds':'moon';return o}
 
+// Sky at an hour: what Beaufort reported if it has passed, otherwise the forecast
+function sky(t){if(t<now()&&D.past?.length){const o=D.past.reduce((a,q)=>Math.abs(q.t-t)<Math.abs(a.t-t)?q:a);if(Math.abs(o.t-t)<1.6*H)return{c:o.c,rain:o.rain,storm:o.storm}}
+ const c=at(D.grid?.sky,t);if(c==null)return null;const p=at(D.grid.pop,t)||0;const rain=p>=40,storm=p>=25&&at(D.grid.wx,t)==='storm';return{c:rain||storm?Math.max(c,70):c,rain:rain||storm,storm}}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(p,q,k)=>p.map((v,i)=>v+(q[i]-v)*k),css=c=>`rgb(${c.map(Math.round)})`;
+// Daylight hours get more width than night hours
+function axis(a,b,u,w){const f=(u.set-u.rise)/(b-a),share=.3+.7*f,wn=f*(1-share)/(share*(1-f)),N=288,st=(b-a)/N,C=[0],sg=z=>1/(1+Math.exp(-z/(H*.22)));
+ for(let i=0;i<N;i++){const t=a+(i+.5)*st;C.push(C[i]+wn+(1-wn)*sg(t-u.rise)*sg(u.set-t))}
+ const T=C[N];return{x:t=>{const q=Math.max(0,Math.min(N,(t-a)/st)),i=Math.min(N-1,Math.floor(q));return(C[i]+(C[i+1]-C[i])*(q-i))/T*w},t:X=>{const v=X/w*T;let i=0;while(i<N-1&&C[i+1]<v)i++;return a+(i+(v-C[i])/(C[i+1]-C[i]))*st}}}
+const cloud=(X,Y,k,f)=>`<path transform="translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${k.toFixed(2)})" d="M-27 12a10 10 0 0 1 1-20 15 15 0 0 1 28-6 12 12 0 0 1 19 9 9 9 0 0 1 5 17z" fill="${f}"/>`;
+
 /* ---- drawing ---- */
-function draw(){const el=$('scene'),w=el.clientWidth;if(!w||!sel)return;const h=340,a=mid(sel),b=mid(addDay(sel,1)),x=t=>(t-a)/(b-a)*w,y=v=>122+(8.4-v)/10*100,u=sun(sel),pc=t=>((t-a)/(b-a)*100).toFixed(2)+'%';
- let s=`<defs><linearGradient id="sky">${[[u.dawn,'#0c1f45'],[u.rise-H*.4,'#6c5b92'],[u.rise,'#ffab85'],[u.rise+H,'#a9dcec'],[u.set-H,'#a9dcec'],[u.set,'#ff9d78'],[u.set+H*.4,'#6c5b92'],[u.dark,'#0c1f45']].map(([t,c])=>`<stop offset="${pc(t)}" stop-color="${c}"/>`).join('')}</linearGradient><linearGradient id="sea" x2="0" y2="1"><stop stop-color="#127386"/><stop offset=".55" stop-color="#0b4f5c"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#sky)"/>`;
+function draw(){const el=$('scene'),w=el.clientWidth;if(!w||!sel)return;const h=340,a=mid(sel),b=mid(addDay(sel,1)),u=sun(sel),ax=axis(a,b,u,w),x=ax.x,y=v=>122+(8.4-v)/10*100;
+ const key0=[[a-H,'#0c1f45'],[u.dawn,'#0c1f45'],[u.rise-H*.4,'#6c5b92'],[u.rise,'#ffab85'],[u.rise+H,'#a9dcec'],[u.set-H,'#a9dcec'],[u.set,'#ff9d78'],[u.set+H*.4,'#6c5b92'],[u.dark,'#0c1f45'],[b+H,'#0c1f45']],lit=t=>t>u.rise-H*.4&&t<u.set+H*.4;
+ const col=t=>{const n=key0.findIndex(q=>q[0]>=t),p=key0[n-1],q=key0[n],ks=[-1,-.5,0,.5,1].map(z=>sky(t+z*H)).filter(Boolean),av=f=>ks.reduce((z,k)=>z+f(k),0)/ks.length;let c=mix(rgb(p[1]),rgb(q[1]),(t-p[0])/(q[0]-p[0]));if(ks.length)c=mix(c,lit(t)?mix(rgb('#a3b2ba'),rgb('#74858f'),av(k=>+k.rain)):rgb('#27324c'),(av(k=>k.c)/100)**1.5*.85);return css(c)};
+ let s=`<defs><linearGradient id="sky">${[...Array(73)].map((_,i)=>{const X=w*i/72;return`<stop offset="${(i/72*100).toFixed(2)}%" stop-color="${col(Math.min(b-1,Math.max(a,ax.t(X))))}"/>`}).join('')}</linearGradient><linearGradient id="sea" x2="0" y2="1"><stop stop-color="#127386"/><stop offset=".55" stop-color="#0b4f5c"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#sky)"/>`;
  let r=7;const rnd=()=>(r=r*16807%2147483647)/2147483647;
- for(let i=0;i<w/5;i++){const X=rnd()*w,Y=38+rnd()*150,t=a+X/w*(b-a),R=.5+rnd()*1;if(t<u.dawn||t>u.dark)s+=`<circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${R.toFixed(1)}" fill="#fff" opacity=".85"/>`}
- const noon=(u.rise+u.set)/2;s+=`<circle cx="${x(noon)}" cy="72" r="15" fill="#ffd45e"/><circle cx="${x(noon)}" cy="72" r="23" fill="#ffd45e" opacity=".3"/>`;
+ for(let i=0;i<w/5;i++){const X=rnd()*w,Y=38+rnd()*150,t=ax.t(X),R=.5+rnd()*1,cv=(sky(t)?.c||0)/100;if((t<u.dawn||t>u.dark)&&rnd()>cv)s+=`<circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${R.toFixed(1)}" fill="#fff" opacity=".85"/>`}
+ const noon=(u.rise+u.set)/2,sx=x(noon),ns=[-1,0,1].map(q=>sky(noon+q*H)).filter(Boolean),nc=ns.length?ns.reduce((q,k)=>q+k.c,0)/ns.length:0,dim=nc>85?.35:nc>60?.7:1;
+ if(nc<30)for(let i=0;i<12;i++){const g=i*Math.PI/6;s+=`<path d="M${(sx+Math.cos(g)*24).toFixed(1)} ${(74+Math.sin(g)*24).toFixed(1)}L${(sx+Math.cos(g)*32).toFixed(1)} ${(74+Math.sin(g)*32).toFixed(1)}" stroke="#ffc93c" stroke-width="3" stroke-linecap="round"/>`}
+ s+=`<circle cx="${sx}" cy="74" r="26" fill="#ffd45e" opacity="${.3*dim}"/><circle cx="${sx}" cy="74" r="18" fill="#ffd045" opacity="${dim}"/>`;
+ const nC=Math.round(w/42);for(let i=0;i<nC;i++){const X=(i+.5)*w/nC,t=ax.t(X),k=sky(t),j1=rnd();if(!k||k.c<25||(k.c<45?i%3!==1:k.c<65&&i%2))continue;const Y=70+j1*20,z=.5+k.c/100*.55,day=lit(t);
+  if(k.rain)for(let q=-1;q<=1;q++)s+=`<path d="M${(X+q*13).toFixed(1)} ${(Y+18+(q&1)*5).toFixed(1)}l-5 15" stroke="${day?'#2f6f93':'#8fb6d6'}" stroke-width="2.4" stroke-linecap="round"/>`;
+  if(k.storm)s+=`<path d="M${(X+3).toFixed(1)} ${(Y+10).toFixed(1)}l-8 15h7l-4 13 13-18h-7l5-10z" fill="#ffd045"/>`;
+  s+=cloud(X,Y,z,day?css(mix([255,255,255],rgb(k.rain?'#61727d':'#c3ced4'),k.rain?.9:(k.c/100)**2)):'#53628a')}
  if(D.fripp?.length){let p='';for(let i=0;i<=120;i++){const t=a+(b-a)*i/120,v=level(t);if(v!=null)p+=(p?'L':'M')+x(t).toFixed(1)+' '+y(v).toFixed(1)}
   if(p){s+=`<path d="${p}L${w} ${h}L0 ${h}Z" fill="url(#sea)"/><path d="${p}" fill="none" stroke="#fff" stroke-width="2.5"/>`;
-  for(const e of D.fripp.filter(e=>e.t>=a&&e.t<b)){const X=x(e.t),Y=y(e.v),L=Math.max(38,Math.min(w-38,X));s+=`<circle cx="${X}" cy="${Y}" r="4.5" fill="#fff"/><g text-anchor="middle"><text class="h" x="${L}" y="${Y+30}">${e.k==='H'?'High':'Low'}</text><text x="${L}" y="${Y+48}">${clock(e.t)}</text><text x="${L}" y="${Y+66}">${ft(e.v)}</text></g>`}
-  const n=now();if(n>=a&&n<b){const X=x(n),Y=y(level(n));s+=`<g transform="translate(${X} ${Y})"><path d="M-14 -7H14L9 3H-9Z" fill="#c8402a"/><path d="M-1 -9V-38L-14 -11Z" fill="#fff"/><path d="M2 -9V-33L12 -11Z" fill="#ffe3b0"/><title>Now</title></g>`}}}
+  const E=D.fripp.filter(e=>e.t>=a&&e.t<b),Ls=E.map(e=>x(e.t)),gap=62;for(let i=0;i<Ls.length;i++)Ls[i]=Math.max(i?Ls[i-1]+gap:34,Ls[i]);for(let i=Ls.length-1;i>=0;i--)Ls[i]=Math.min(i<Ls.length-1?Ls[i+1]-gap:w-34,Ls[i]);
+  for(const[i,e]of E.entries()){const X=x(e.t),Y0=y(e.v),L=Ls[i],Y=Math.max(Y0,...[-28,-14,14,28].map(d=>y(level(ax.t(Math.max(0,Math.min(w,L+d))))??9)-(e.k==='H'?8:99)));s+=`<circle cx="${X}" cy="${Y0}" r="4.5" fill="#fff"/><g text-anchor="middle"><text class="h" x="${L}" y="${Y+30}">${e.k==='H'?'High':'Low'}</text><text x="${L}" y="${Y+48}">${clock(e.t)}</text><text x="${L}" y="${Y+66}">${ft(e.v)}</text></g>`}
+  const n=now();if(n>=a&&n<b){const X=Math.max(16,Math.min(w-16,x(n))),Y=y(level(ax.t(X)));s+=`<g transform="translate(${X} ${Y})"><path d="M-14 -7H14L9 3H-9Z" fill="#c8402a"/><path d="M-1 -9V-38L-14 -11Z" fill="#fff"/><path d="M2 -9V-33L12 -11Z" fill="#ffe3b0"/><title>Now</title></g>`}}}
  else s+=`<rect y="190" width="${w}" height="150" fill="url(#sea)"/>`;
  const pill=(t,l)=>{const X=Math.max(62,Math.min(w-62,x(t)));s+=`<rect x="${X-58}" y="9" width="116" height="25" rx="12.5" fill="#0a313b"/><text x="${X}" y="26" text-anchor="middle">${l} ${clock(t).replace(/ [ap]m/,'')}</text>`};pill(u.rise,'Sunrise');pill(u.set,'Sunset');
- for(const[q,l]of[[6,'6 am'],[12,'Noon'],[18,'6 pm']])s+=`<text x="${w*q/24}" y="329" text-anchor="middle" style="font-size:13px;fill:#cfe8ec">${l}</text>`;
+ for(const[q,l]of[[6,'6 am'],[9,'9'],[12,'Noon'],[15,'3'],[18,'6 pm']])s+=`<text x="${x(a+q*H)}" y="329" text-anchor="middle" style="font-size:13px;fill:#cfe8ec">${l}</text>`;
  el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.innerHTML=s}
 const rows=a=>a.filter(x=>x[1]!=null&&x[1]!=='').map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
 const fail='Not available right now. It will try again shortly.';
