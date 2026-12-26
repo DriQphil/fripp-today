@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fripp Today</title>
+<meta name="claude:search" content="A one-screen tide, weather and night-sky page for Fripp Island, South Carolina. A 24-hour tide curve drawn as a sea and sky scene, with king tide flag, sunrise and sunset, barometric pressure and a stargazing verdict. Pick any of the next seven days.">
+<meta name="description" content="Tides, weather, pressure and stargazing for Fripp Island, SC, on one screen.">
+<meta property="og:title" content="Fripp Today"><meta property="og:description" content="Tides, weather and stars for Fripp Island, on one screen.">
+<meta name="theme-color" content="#0b4f5c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238fd0e6'/%3E%3Ccircle cx='44' cy='20' r='8' fill='%23ffd27a'/%3E%3Cpath d='M0 40Q16 24 32 40T64 40V64H0z' fill='%230b4f5c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Gabarito:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#072a33);--ink:light-dark(#0a313b,#eef8f9);--soft:light-dark(#456570,#a9c8cf);--line:light-dark(#d5e3e6,#1c4a55);--sea:#0b4f5c;--coral:light-dark(#c8402a,#ff9079)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Gabarito,Figtree,system-ui,sans-serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0}.wrap{max-width:1000px;margin:auto;padding-inline:18px}.soft{color:var(--soft)}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;padding-top:10px}.top b{font:600 18px Gabarito,sans-serif}
+.top button{background:none;border:0;min-height:44px;padding:0 4px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+#note{background:var(--coral);color:light-dark(#fff,#072a33);font-size:14px;padding:7px 18px;text-align:center}
+#alerts details{background:#ffd27a;color:#3a2500;border-radius:10px;padding:10px 14px;margin:6px 0 10px}#alerts summary{font-weight:600;cursor:pointer}#alerts p{white-space:pre-line;font-size:15px;margin-top:8px}
+.head{padding-block:6px 14px}h1{font-size:clamp(32px,8.6vw,52px)}.head p{margin-top:8px;font-size:17px;max-width:60ch}
+.king{display:inline-block;background:var(--coral);color:light-dark(#fff,#072a33);border-radius:99px;padding:3px 13px;font-weight:600;margin-bottom:8px}
+</style>
+<div id="note" hidden></div>
+<header class="wrap"><div class="top"><b>Fripp Today</b><button id="share">Share</button></div>
+<div id="alerts"></div>
+<div class="head"><span class="king" id="king" hidden>King tide</span><h1 id="h1">Checking the tide…</h1><p id="sub" class="soft"></p></div></header>
+<style>
+#scene{display:block;width:100%;height:340px;background:var(--sea)}#scene text{font-family:Figtree,system-ui,sans-serif;font-size:14px;fill:#fff}#scene .h{font-weight:600;font-size:15px}
+#days{display:flex;overflow-x:auto;gap:4px;max-width:1000px;margin:auto;padding:10px 14px;scrollbar-width:none}
+#days button{flex:1 0 62px;min-height:56px;border:0;border-radius:12px;background:none;line-height:1.25;padding:6px 4px;font-size:15px}#days small{display:block;font-size:14px;color:var(--soft)}
+#days button[aria-pressed=true]{background:var(--sea);color:#fff}#days button[aria-pressed=true] small{color:#cfe8ec}
+#days i{display:block;width:22px;height:4px;border-radius:9px;margin:3px auto 0}#days .k i{background:var(--coral)}
+</style>
+<svg id="scene" role="img" aria-label="Tide curve for the day"></svg>
+<nav id="days" aria-label="Choose a day"></nav>
+<style>
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));column-gap:44px;padding-bottom:22px}
+section{border-top:1px solid var(--line);padding:16px 0 18px}h2{font-size:18px;color:var(--soft);font-weight:500}.big{font-size:34px;margin:4px 0 4px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 16px;margin:10px 0 0}dt{color:var(--soft)}dd{margin:0;text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+footer{background:var(--sea);color:#fff;padding-block:18px 30px;font-size:15px}footer summary{cursor:pointer;font-weight:600;min-height:32px}footer p{margin-top:8px;max-width:70ch}footer a{color:#fff}
+</style>
+<main class="wrap">
+<section><h2>Tide</h2><div class="big" id="tBig">…</div><p id="tTxt"></p><dl id="tDl"></dl></section>
+<section><h2>Weather</h2><div class="big" id="wBig">…</div><p id="wTxt"></p><dl id="wDl"></dl></section>
+<section><h2 id="sH">Tonight's stars</h2><div class="big" id="sBig">…</div><p id="sTxt"></p><dl id="sDl"></dl></section>
+</main>
+<footer><div class="wrap"><details><summary>Where these numbers come from</summary>
+<p>High and low tides are NOAA predictions for Fripps Inlet, in feet above average low water. The curve between them is an estimate. Wind and storms can push the real water higher or lower.</p>
+<p>A day is flagged as a king tide when NOAA predicts 6.6 feet or more at Charleston Harbor, the level South Carolina uses for its king tide notices.</p>
+<p>Forecasts, cloud cover and warnings come from the National Weather Service. Pressure is read at the Fripp Nearshore buoy, or at the Beaufort air station when the buoy is quiet.</p>
+<p>The star rating weighs forecast cloud cover against moonlight, counting only the hours of full darkness. Sun and moon times are calculated for the island.</p>
+<p>For planning a day out, not for navigation or emergencies.</p></details>
+<p id="upd"></p><p>From Solaia, on the south end of the island.</p></div></footer>
+<script>/* SunCalc 1.9.0
+Copyright (c) 2014, Vladimir Agafonkin
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are
+permitted provided that the following conditions are met:
+
+   1. Redistributions of source code must retain the above copyright notice, this list of
+      conditions and the following disclaimer.
+
+   2. Redistributions in binary form must reproduce the above copyright notice, this list
+      of conditions and the following disclaimer in the documentation and/or other materials
+      provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR
+TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+*/
+/*
+ (c) 2011-2015, Vladimir Agafonkin
+ SunCalc is a JavaScript library for calculating sun/moon position and light phases.
+ https://github.com/mourner/suncalc
+*/
+
+(function () { 'use strict';
+
+// shortcuts for easier to read formulas
+
+var PI   = Math.PI,
+    sin  = Math.sin,
+    cos  = Math.cos,
+    tan  = Math.tan,
+    asin = Math.asin,
+    atan = Math.atan2,
+    acos = Math.acos,
+    rad  = PI / 180;
+
+// sun calculations are based on http://aa.quae.nl/en/reken/zonpositie.html formulas
+
+
+// date/time constants and conversions
+
+var dayMs = 1000 * 60 * 60 * 24,
+    J1970 = 2440588,
+    J2000 = 2451545;
+
+function toJulian(date) { return date.valueOf() / dayMs - 0.5 + J1970; }
+function fromJulian(j)  { return new Date((j + 0.5 - J1970) * dayMs); }
+function toDays(date)   { return toJulian(date) - J2000; }
+
+
+// general calculations for position
+
+var e = rad * 23.4397; // obliquity of the Earth
+
+function rightAscension(l, b) { return atan(sin(l) * cos(e) - tan(b) * sin(e), cos(l)); }
+function declination(l, b)    { return asin(sin(b) * cos(e) + cos(b) * sin(e) * sin(l)); }
+
+function azimuth(H, phi, dec)  { return atan(sin(H), cos(H) * sin(phi) - tan(dec) * cos(phi)); }
+function altitude(H, phi, dec) { return asin(sin(phi) * sin(dec) + cos(phi) * cos(dec) * cos(H)); }
+
+function siderealTime(d, lw) { return rad * (280.16 + 360.9856235 * d) - lw; }
+
+function astroRefraction(h) {
+    if (h < 0) // the following formula works for positive altitudes only.
+        h = 0; // if h = -0.08901179 a div/0 would occur.
+
+    // formula 16.4 of "Astronomical Algorithms" 2nd edition by Jean Meeus (Willmann-Bell, Richmond) 1998.
+    // 1.02 / tan(h + 10.26 / (h + 5.10)) h in degrees, result in arc minutes -> converted to rad:
+    return 0.0002967 / Math.tan(h + 0.00312536 / (h + 0.08901179));
+}
+
+// general sun calculations
+
+function solarMeanAnomaly(d) { return rad * (357.5291 + 0.98560028 * d); }
+
+function eclipticLongitude(M) {
+
+    var C = rad * (1.9148 * sin(M) + 0.02 * sin(2 * M) + 0.0003 * sin(3 * M)), // equation of center
+        P = rad * 102.9372; // perihelion of the Earth
+
+    return M + C + P + PI;
+}
+
+function sunCoords(d) {
+
+    var M = solarMeanAnomaly(d),
+        L = eclipticLongitude(M);
+
+    return {
+        dec: declination(L, 0),
+        ra: rightAscension(L, 0)
+    };
+}
+
+
+var SunCalc = {};
+
+
+// calculates sun position for a given date and latitude/longitude
+
+SunCalc.getPosition = function (date, lat, lng) {
+
+    var lw  = rad * -lng,
+        phi = rad * lat,
+        d   = toDays(date),
+
+        c  = sunCoords(d),
+        H  = siderealTime(d, lw) - c.ra;
+
+    return {
+        azimuth: azimuth(H, phi, c.dec),
+        altitude: altitude(H, phi, c.dec)
+    };
+};
+
+
+// sun times configuration (angle, morning name, evening name)
+
+var times = SunCalc.times = [
+    [-0.833, 'sunrise',       'sunset'      ],
+    [  -0.3, 'sunriseEnd',    'sunsetStart' ],
+    [    -6, 'dawn',          'dusk'        ],
+    [   -12, 'nauticalDawn',  'nauticalDusk'],
+    [   -18, 'nightEnd',      'night'       ],
+    [     6, 'goldenHourEnd', 'goldenHour'  ]
+];
+
+// adds a custom time to the times config
+
+SunCalc.addTime = function (angle, riseName, setName) {
+    times.push([angle, riseName, setName]);
+};
+
+
+// calculations for sun times
+
+var J0 = 0.0009;
+
+function julianCycle(d, lw) { return Math.round(d - J0 - lw / (2 * PI)); }
+
+function approxTransit(Ht, lw, n) { return J0 + (Ht + lw) / (2 * PI) + n; }
+function solarTransitJ(ds, M, L)  { return J2000 + ds + 0.0053 * sin(M) - 0.0069 * sin(2 * L); }
+
+function hourAngle(h, phi, d) { return acos((sin(h) - sin(phi) * sin(d)) / (cos(phi) * cos(d))); }
+function observerAngle(height) { return -2.076 * Math.sqrt(height) / 60; }
+
+// returns set time for the given sun altitude
+function getSetJ(h, lw, phi, dec, n, M, L) {
+
+    var w = hourAngle(h, phi, dec),
+        a = approxTransit(w, lw, n);
+    return solarTransitJ(a, M, L);
+}
+
+
+// calculates sun times for a given date, latitude/longitude, and, optionally,
+// the observer height (in meters) relative to the horizon
+
+SunCalc.getTimes = function (date, lat, lng, height) {
+
+    height = height || 0;
+
+    var lw = rad * -lng,
+        phi = rad * lat,
+
+        dh = observerAngle(height),
+
+        d = toDays(date),
+        n = julianCycle(d, lw),
+        ds = approxTransit(0, lw, n),
+
+        M = solarMeanAnomaly(ds),
+        L = eclipticLongitude(M),
+        dec = declination(L, 0),
+
+        Jnoon = solarTransitJ(ds, M, L),
+
+        i, len, time, h0, Jset, Jrise;
+
+
+    var result = {
+        solarNoon: fromJulian(Jnoon),
+        nadir: fromJulian(Jnoon - 0.5)
+    };
+
+    for (i = 0, len = times.length; i < len; i += 1) {
+        time = times[i];
+        h0 = (time[0] + dh) * rad;
+
+        Jset = getSetJ(h0, lw, phi, dec, n, M, L);
+        Jrise = Jnoon - (Jset - Jnoon);
+
+        result[time[1]] = fromJulian(Jrise);
+        result[time[2]] = fromJulian(Jset);
+    }
+
+    return result;
+};
+
+
+// moon calculations, based on http://aa.quae.nl/en/reken/hemelpositie.html formulas
+
+function moonCoords(d) { // geocentric ecliptic coordinates of the moon
+
+    var L = rad * (218.316 + 13.176396 * d), // ecliptic longitude
+        M = rad * (134.963 + 13.064993 * d), // mean anomaly
+        F = rad * (93.272 + 13.229350 * d),  // mean distance
+
+        l  = L + rad * 6.289 * sin(M), // longitude
+        b  = rad * 5.128 * sin(F),     // latitude
+        dt = 385001 - 20905 * cos(M);  // distance to the moon in km
+
+    return {
+        ra: rightAscension(l, b),
+        dec: declination(l, b),
+        dist: dt
+    };
+}
+
+SunCalc.getMoonPosition = function (date, lat, lng) {
+
+    var lw  = rad * -lng,
+        phi = rad * lat,
+        d   = toDays(date),
+
+        c = moonCoords(d),
+        H = siderealTime(d, lw) - c.ra,
+        h = altitude(H, phi, c.dec),
+        // formula 14.1 of "Astronomical Algorithms" 2nd edition by Jean Meeus (Willmann-Bell, Richmond) 1998.
+        pa = atan(sin(H), tan(phi) * cos(c.dec) - sin(c.dec) * cos(H));
+
+    h = h + astroRefraction(h); // altitude correction for refraction
+
+    return {
+        azimuth: azimuth(H, phi, c.dec),
+        altitude: h,
+        distance: c.dist,
+        parallacticAngle: pa
+    };
+};
+
+
+// calculations for illumination parameters of the moon,
+// based on http://idlastro.gsfc.nasa.gov/ftp/pro/astro/mphase.pro formulas and
+// Chapter 48 of "Astronomical Algorithms" 2nd edition by Jean Meeus (Willmann-Bell, Richmond) 1998.
+
+SunCalc.getMoonIllumination = function (date) {
+
+    var d = toDays(date || new Date()),
+        s = sunCoords(d),
+        m = moonCoords(d),
+
+        sdist = 149598000, // distance from Earth to Sun in km
+
+        phi = acos(sin(s.dec) * sin(m.dec) + cos(s.dec) * cos(m.dec) * cos(s.ra - m.ra)),
+        inc = atan(sdist * sin(phi), m.dist - sdist * cos(phi)),
+        angle = atan(cos(s.dec) * sin(s.ra - m.ra), sin(s.dec) * cos(m.dec) -
+                cos(s.dec) * sin(m.dec) * cos(s.ra - m.ra));
+
+    return {
+        fraction: (1 + cos(inc)) / 2,
+        phase: 0.5 + 0.5 * inc * (angle < 0 ? -1 : 1) / Math.PI,
+        angle: angle
+    };
+};
+
+
+function hoursLater(date, h) {
+    return new Date(date.valueOf() + h * dayMs / 24);
+}
+
+// calculations for moon rise/set times are based on http://www.stargazing.net/kepler/moonrise.html article
+
+SunCalc.getMoonTimes = function (date, lat, lng, inUTC) {
+    var t = new Date(date);
+    if (inUTC) t.setUTCHours(0, 0, 0, 0);
+    else t.setHours(0, 0, 0, 0);
+
+    var hc = 0.133 * rad,
+        h0 = SunCalc.getMoonPosition(t, lat, lng).altitude - hc,
+        h1, h2, rise, set, a, b, xe, ye, d, roots, x1, x2, dx;
+
+    // go in 2-hour chunks, each time seeing if a 3-point quadratic curve crosses zero (which means rise or set)
+    for (var i = 1; i <= 24; i += 2) {
+        h1 = SunCalc.getMoonPosition(hoursLater(t, i), lat, lng).altitude - hc;
+        h2 = SunCalc.getMoonPosition(hoursLater(t, i + 1), lat, lng).altitude - hc;
+
+        a = (h0 + h2) / 2 - h1;
+        b = (h2 - h0) / 2;
+        xe = -b / (2 * a);
+        ye = (a * xe + b) * xe + h1;
+        d = b * b - 4 * a * h1;
+        roots = 0;
+
+        if (d >= 0) {
+            dx = Math.sqrt(d) / (Math.abs(a) * 2);
+            x1 = xe - dx;
+            x2 = xe + dx;
+            if (Math.abs(x1) <= 1) roots++;
+            if (Math.abs(x2) <= 1) roots++;
+            if (x1 < -1) x1 = x2;
+        }
+
+        if (roots === 1) {
+            if (h0 < 0) rise = i + x1;
+            else set = i + x1;
+
+        } else if (roots === 2) {
+            rise = i + (ye < 0 ? x2 : x1);
+            set = i + (ye < 0 ? x1 : x2);
+        }
+
+        if (rise && set) break;
+
+        h0 = h2;
+    }
+
+    var result = {};
+
+    if (rise) result.rise = hoursLater(t, rise);
+    if (set) result.set = hoursLater(t, set);
+
+    if (!rise && !set) result[ye > 0 ? 'alwaysUp' : 'alwaysDown'] = true;
+
+    return result;
+};
+
+
+// export as Node module / AMD module / browser variable
+if (typeof exports === 'object' && typeof module !== 'undefined') module.exports = SunCalc;
+else if (typeof define === 'function' && define.amd) define(SunCalc);
+else window.SunCalc = SunCalc;
+
+}());
+</script>
+<script>{
+const LAT=32.317,LNG=-80.482,TZ='America/New_York',KING=6.6,H=36e5,S=window.SAMPLE;
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const now=()=>S?S.now:Date.now();
+const F=o=>{const f=new Intl.DateTimeFormat('en-US',{timeZone:TZ,...o});return t=>f.format(t)};
+const time=F({hour:'numeric',minute:'2-digit'}),clock=t=>time(t).replace(/\s/g,' ').toLowerCase(),wd=F({weekday:'short'}),wdl=F({weekday:'long'}),md=F({month:'long',day:'numeric'}),mdy=F({month:'long',day:'numeric',year:'numeric'});
+const kf=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}),key=t=>kf.format(t);
+// Midnight on the island for a YYYY-MM-DD key, whatever time zone the visitor is in
+const mid=k=>{const b=Date.parse(k+'T04:00Z');return key(b)===k&&key(b-1)!==k?b:b+H};
+const addDay=(k,n)=>key(mid(k)+n*24*H+12*H);
+const D={fripp:null,chs:null,fc:null,grid:null,obs:null,alerts:[],next:undefined,err:{}};let sel=null;
+
+/* ---- live data ---- */
+const get=async u=>{const c=new AbortController,t=setTimeout(()=>c.abort(),15e3);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}};
+const W='https://api.weather.gov/';
+const tides=async(st,from,to)=>{const j=await get(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=FrippToday&begin_date=${from.replace(/-/g,'')}&end_date=${to.replace(/-/g,'')}&datum=MLLW&station=${st}&time_zone=gmt&units=english&interval=hilo&format=json`);
+ if(!j.predictions)throw Error('no tides');return j.predictions.map(p=>({t:Date.parse(p.t.replace(' ','T')+'Z'),v:+p.v,k:p.type}))};
+const pressure=async()=>{for(const [id,name] of [['41033','Fripp Nearshore buoy'],['KNBC','Beaufort air station']])try{
+ const j=await get(W+`stations/${id}/observations?limit=16`),a=j.features.map(f=>({t:Date.parse(f.properties.timestamp),p:f.properties.seaLevelPressure?.value??f.properties.barometricPressure?.value})).filter(x=>x.p).sort((x,y)=>y.t-x.t);
+ if(a.length&&now()-a[0].t<4*H)return{name,a}}catch{}throw Error('no pressure')};
+let busy;
+async function load(){if(S){Object.assign(D,S);render();return}if(busy)return;busy=1;
+ const a=key(now()),part=(n,p)=>p.then(v=>{D[n]=v;delete D.err[n]},()=>{D.err[n]=1}).then(render);
+ const grid=get(W+`points/${LAT},${LNG}`).then(j=>j.properties.forecastGridData).catch(()=>W+'gridpoints/CHS/69,54');
+ await Promise.all([part('fripp',tides('8668498',addDay(a,-1),addDay(a,9))),
+  part('chs',tides('8665530',a,addDay(a,365))),
+  part('fc',grid.then(u=>get(u+'/forecast')).then(j=>j.properties.periods.map(p=>({s:Date.parse(p.startTime),e:Date.parse(p.endTime),day:p.isDaytime,T:p.temperature,rain:p.probabilityOfPrecipitation?.value??0,wind:p.windSpeed,dir:p.windDirection,txt:p.shortForecast})))),
+  part('grid',grid.then(get).then(j=>{const f=q=>q.values.map(v=>{const[s,d]=v.validTime.split('/'),m=d.match(/P(?:(\d+)D)?(?:T(?:(\d+)H)?)?/);const t=Date.parse(s);return{s:t,e:t+((+m[1]||0)*24+(+m[2]||0))*H,v:v.value}});return{sky:f(j.properties.skyCover),temp:f(j.properties.temperature)}})),
+  part('obs',pressure()),
+  part('alerts',get(W+`alerts/active?point=${LAT},${LNG}`).then(j=>j.features.map(f=>({e:f.properties.event,u:f.properties.ends||f.properties.expires,d:f.properties.description,i:f.properties.instruction}))))]);
+ D.at=Date.now();busy=0;render()}
+
+/* ---- tide, sun, moon ---- */
+const level=t=>{const a=D.fripp;for(let i=1;i<a.length;i++)if(t<=a[i].t&&t>=a[i-1].t){const p=a[i-1],q=a[i];return(p.v+q.v)/2+(p.v-q.v)/2*Math.cos(Math.PI*(t-p.t)/(q.t-p.t))}return null};
+const ft=v=>(Math.abs(v)<.05?0:v).toFixed(1).replace('-','−')+' ft',sent=x=>x.charAt(0).toUpperCase()+x.slice(1).toLowerCase();
+const king=k=>D.chs?.some(p=>p.k==='H'&&p.v>=KING&&key(p.t)===k);
+const at=(a,t)=>a?.find(x=>t>=x.s&&t<x.e)?.v;
+const sun=k=>{const s=SunCalc.getTimes(new Date(mid(k)+12*H),LAT,LNG),n=SunCalc.getTimes(new Date(mid(addDay(k,1))+12*H),LAT,LNG);return{rise:+s.sunrise,set:+s.sunset,dark:+s.night,dawn:+s.nightEnd,dawn2:+n.nightEnd}};
+const moonUp=t=>SunCalc.getMoonPosition(new Date(t),LAT,LNG).altitude-.0023;
+const phase=p=>p<.03||p>.97?'New moon':p<.22?'Waxing crescent':p<.28?'First quarter':p<.47?'Waxing gibbous':p<.53?'Full moon':p<.72?'Waning gibbous':p<.78?'Last quarter':'Waning crescent';
+function stars(k){const u=sun(k),il=SunCalc.getMoonIllumination(new Date(u.dark)),step=H/6,from=Math.max(u.dark,now()),o={u,il,rise:null,set:null,v:null};
+ for(let t=u.set-6*H;t<u.dawn2;t+=3e5){const a=moonUp(t)>0,b=moonUp(t+3e5)>0;if(!a&&b)o.rise??=t;if(a&&!b&&t>u.set)o.set??=t}
+ const pts=[];let cl=0,n=0;for(let t=from;t<u.dawn2;t+=step){const c=at(D.grid?.sky,t);if(c==null)continue;const alt=moonUp(t),glow=alt>0?il.fraction**1.5*Math.min(1,.35+Math.sin(alt)):0;pts.push({t,c,glow,q:(1-c/100)*(1-.75*glow)});cl+=c;n++}
+ if(!n)return o;o.cloud=Math.round(cl/n);
+ // earliest stretch that is long enough, best grade first
+ for(const[v,min,len]of[['Good',.68,H],['Fair',.4,H/2]]){let a=null;for(let i=0;i<=pts.length;i++){const ok=pts[i]?.q>=min;if(ok&&a===null)a=i;if(!ok&&a!==null){const s=pts[a].t,e=pts[i-1].t+step;if(e-s>=len){o.v=v;o.s=s;o.e=Math.min(e,u.dawn2);o.toDawn=e>=u.dawn2-step;return o}a=null}}}
+ o.v='Poor';const mc=pts.reduce((x,p)=>x+p.c,0)/n,mg=pts.reduce((x,p)=>x+p.glow,0)/n;o.why=mc/100>=mg*.75?'clouds':'moon';return o}
+
+/* ---- drawing ---- */
+function draw(){const el=$('scene'),w=el.clientWidth;if(!w||!sel)return;const h=340,a=mid(sel),b=mid(addDay(sel,1)),x=t=>(t-a)/(b-a)*w,y=v=>122+(8.4-v)/10*100,u=sun(sel),pc=t=>((t-a)/(b-a)*100).toFixed(2)+'%';
+ let s=`<defs><linearGradient id="sky">${[[u.dawn,'#0c1f45'],[u.rise-H*.4,'#6c5b92'],[u.rise,'#ffab85'],[u.rise+H,'#a9dcec'],[u.set-H,'#a9dcec'],[u.set,'#ff9d78'],[u.set+H*.4,'#6c5b92'],[u.dark,'#0c1f45']].map(([t,c])=>`<stop offset="${pc(t)}" stop-color="${c}"/>`).join('')}</linearGradient><linearGradient id="sea" x2="0" y2="1"><stop stop-color="#127386"/><stop offset=".55" stop-color="#0b4f5c"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#sky)"/>`;
+ let r=7;const rnd=()=>(r=r*16807%2147483647)/2147483647;
+ for(let i=0;i<w/5;i++){const X=rnd()*w,Y=38+rnd()*150,t=a+X/w*(b-a),R=.5+rnd()*1;if(t<u.dawn||t>u.dark)s+=`<circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${R.toFixed(1)}" fill="#fff" opacity=".85"/>`}
+ const noon=(u.rise+u.set)/2;s+=`<circle cx="${x(noon)}" cy="72" r="15" fill="#ffd45e"/><circle cx="${x(noon)}" cy="72" r="23" fill="#ffd45e" opacity=".3"/>`;
+ if(D.fripp?.length){let p='';for(let i=0;i<=120;i++){const t=a+(b-a)*i/120,v=level(t);if(v!=null)p+=(p?'L':'M')+x(t).toFixed(1)+' '+y(v).toFixed(1)}
+  if(p){s+=`<path d="${p}L${w} ${h}L0 ${h}Z" fill="url(#sea)"/><path d="${p}" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+  for(const e of D.fripp.filter(e=>e.t>=a&&e.t<b)){const X=x(e.t),Y=y(e.v),L=Math.max(38,Math.min(w-38,X));s+=`<circle cx="${X}" cy="${Y}" r="4.5" fill="#fff"/><g text-anchor="middle"><text class="h" x="${L}" y="${Y+30}">${e.k==='H'?'High':'Low'}</text><text x="${L}" y="${Y+48}">${clock(e.t)}</text><text x="${L}" y="${Y+66}">${ft(e.v)}</text></g>`}
+  const n=now();if(n>=a&&n<b){const X=x(n),Y=y(level(n));s+=`<g transform="translate(${X} ${Y})"><path d="M-14 -7H14L9 3H-9Z" fill="#c8402a"/><path d="M-1 -9V-38L-14 -11Z" fill="#fff"/><path d="M2 -9V-33L12 -11Z" fill="#ffe3b0"/><title>Now</title></g>`}}}
+ else s+=`<rect y="190" width="${w}" height="150" fill="url(#sea)"/>`;
+ const pill=(t,l)=>{const X=Math.max(62,Math.min(w-62,x(t)));s+=`<rect x="${X-58}" y="9" width="116" height="25" rx="12.5" fill="#0a313b"/><text x="${X}" y="26" text-anchor="middle">${l} ${clock(t).replace(/ [ap]m/,'')}</text>`};pill(u.rise,'Sunrise');pill(u.set,'Sunset');
+ for(const[q,l]of[[6,'6 am'],[12,'Noon'],[18,'6 pm']])s+=`<text x="${w*q/24}" y="329" text-anchor="middle" style="font-size:13px;fill:#cfe8ec">${l}</text>`;
+ el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.innerHTML=s}
+const rows=a=>a.filter(x=>x[1]!=null&&x[1]!=='').map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+const fail='Not available right now. It will try again shortly.';
+
+function render(){const n=now(),today=key(n);if(!sel||sel<today)sel=today;const isT=sel===today,a=mid(sel),b=mid(addDay(sel,1));
+ $('note').hidden=!S;if(S)$('note').textContent='Preview with real readings saved '+md(S.now)+' at '+clock(S.now)+'. The hosted version updates itself.';
+ // alerts
+ $('alerts').innerHTML=(D.alerts||[]).map(x=>`<details><summary>${esc(x.e)}${x.u?' until '+esc(wd(Date.parse(x.u))+' '+clock(Date.parse(x.u))):''}</summary><p>${esc([x.d,x.i].filter(Boolean).join('\n\n'))}</p></details>`).join('');
+ // days
+ const ds=[...Array(7)].map((_,i)=>addDay(today,i)),hi=k=>D.fc?.find(p=>p.day&&key(p.s)===k)?.T;
+ const foc=document.activeElement?.dataset?.k;$('days').innerHTML=ds.map((k,i)=>`<button data-k="${k}" aria-pressed="${k===sel}" class="${king(k)?'k':''}" ${king(k)?'aria-label="'+wdl(mid(k)+12*H)+', king tide"':''}>${i?wd(mid(k)+12*H):'Today'}<small>${hi(k)!=null?hi(k)+'°':'&nbsp;'}</small><i></i></button>`).join('');if(foc)$('days').querySelector(`[data-k="${foc}"]`)?.focus();
+ const st=stars(sel),name=isT?'':wdl(a+12*H),K=!!king(sel);$('king').hidden=!K;
+ // tide
+ let head='';if(D.fripp){const ev=D.fripp.filter(e=>e.t>=a&&e.t<b),his=ev.filter(e=>e.k==='H');
+  if(isT){const nx=D.fripp.filter(e=>e.t>n),up=nx[0].k==='H',e=nx[0];head=`${up?'High':'Low'} tide at ${clock(e.t)}${key(e.t)!==today?' tomorrow':''}`;const m=Math.round((e.t-n)/6e4);$('tBig').textContent=up?'Coming in':'Going out';$('tTxt').textContent=`About ${ft(level(n))} now, ${up?'high':'low'} in ${m>=60?Math.floor(m/60)+' hr ':''}${m%60} min.`;$('tDl').innerHTML=rows([[nx[0].k==='H'?'Next high':'Next low',clock(nx[0].t)+', '+ft(nx[0].v)],[nx[1].k==='H'?'Then high':'Then low',clock(nx[1].t)+', '+ft(nx[1].v)]])}
+  else{head=`${name}: high tide${his.length>1?'s':''} at ${his.map(e=>clock(e.t)).join(' and ')}`;const top=his.reduce((x,e)=>e.v>x.v?e:x,his[0]);$('tBig').textContent=ft(top.v)+' high';$('tTxt').textContent='The day’s highest water, at '+clock(top.t)+'.';$('tDl').innerHTML=rows(ev.map(e=>[e.k==='H'?'High':'Low',clock(e.t)+', '+ft(e.v)]))}
+  if(D.chs){const nk=D.chs.find(p=>p.k==='H'&&p.v>=KING&&key(p.t)>sel);$('tDl').innerHTML+=rows([['King tide',K?'Yes':'No'],['Next king tide',nk?(nk.t-n>300*24*H?mdy:md)(nk.t):D.next]])}
+  else if(D.err.chs)$('tDl').innerHTML+=rows([['King tide','Not available']]);
+ }else if(D.err.fripp){head='Tides aren’t loading';$('tBig').textContent='No reading';$('tTxt').textContent=fail}
+ if(head)$('h1').textContent=head;
+ // weather
+ const dy=D.fc?.find(p=>p.day&&key(p.s)===sel),nt=D.fc?.find(p=>!p.day&&key(p.s)===sel),m=dy||nt;
+ if(m){const T=isT?at(D.grid?.temp,n):null,cur=T!=null?Math.round(T*1.8+32):null;$('wBig').textContent=cur!=null?cur+'° now':(dy?'High ':'Low ')+m.T+'°';$('wTxt').textContent=dy&&nt?`${sent(dy.txt)}. At night, ${nt.txt.toLowerCase()}.`:sent(m.txt)+(m===nt?' tonight.':'.');
+  const r=[];if(dy)r.push(['High',dy.T+'°']);if(nt)r.push(['Low overnight',nt.T+'°']);r.push(['Wind',`${m.dir||''} ${m.wind}`.trim()],['Chance of rain',(dy&&nt&&isT?Math.max(dy.rain,nt.rain):m.rain)+'%']);
+  if(isT&&D.obs?.a?.length){const c=D.obs.a[0],o=D.obs.a.find(q=>c.t-q.t>=2.5*H&&c.t-q.t<=5*H),d=o?(c.p-o.p)/100/((c.t-o.t)/H)*3:null,w=d==null?'':d<-3.5?', falling fast':d<-1.5?', falling':d>3.5?', rising fast':d>1.5?', rising':', steady';r.push(['Pressure',(c.p/3386.39).toFixed(2)+' in'+w])}else if(isT&&D.err.obs)r.push(['Pressure','Not available']);
+  $('wDl').innerHTML=rows(r)}else if(D.err.fc){$('wBig').textContent='No forecast';$('wTxt').textContent=fail;$('wDl').innerHTML=''}else if(D.fc){$('wBig').textContent='No forecast yet';$('wTxt').textContent='';$('wDl').innerHTML=''}
+ // stars
+ $('sH').textContent=isT?'Tonight’s stars':name+' night’s stars';const pct=Math.round(st.il.fraction*100);
+ if(st.v){$('sBig').textContent=st.v;const early=st.rise&&st.e&&Math.abs(st.e-st.rise)<H*.75;
+  $('sTxt').textContent=st.v==='Poor'?(st.why==='clouds'?'Too much cloud for most of the night.':'Clear enough, but the moon washes out the faint stars.'):`Best ${st.s<=st.u.dark+6e5?'from full dark at '+clock(st.s):'from '+clock(st.s)} until ${st.toDawn?'dawn':clock(st.e)}${early?', around when the moon comes up':''}.`}
+ else if(D.grid||D.err.grid){$('sBig').textContent='No cloud forecast';$('sTxt').textContent='Moon and darkness times are below.'}
+ $('sDl').innerHTML=rows([['Fully dark',clock(st.u.dark)],['Moon',`${phase(st.il.phase)}, ${pct}%`],['Moonrise',st.rise?clock(st.rise):null],['Moonset',st.set?clock(st.set):null],['Cloud cover',st.cloud!=null?st.cloud+'% average':null]]);
+ // sentence
+ const bits=[];if(m)bits.push(isT&&nt?`${sent(nt.txt)} tonight, low ${nt.T}°.`:`${sent(m.txt)}, ${dy?'high':'low'} ${m.T}°.`);if(st.v)bits.push(st.v==='Poor'?'Not much of a night for stars.':`${st.v} stars from ${clock(st.s)} until ${st.toDawn?'dawn':clock(st.e)}.`);$('sub').textContent=bits.join(' ');
+ $('upd').textContent=D.at?'Updated '+clock(D.at)+' island time.':'';draw()}
+$('days').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k){sel=k;render()}};
+$('share').onclick=async()=>{const u=location.href.split('#')[0];try{if(navigator.share&&!S)await navigator.share({title:'Fripp Today',url:u});else{await navigator.clipboard.writeText(u);$('share').textContent='Link copied';setTimeout(()=>$('share').textContent='Share',2e3)}}catch{}};
+if(S)$('share').hidden=true;
+const ro=new ResizeObserver(draw);ro.observe($('scene'));
+load();if(!S){setInterval(()=>{if(!document.hidden)Object.keys(D.err).length?load():render()},6e4);setInterval(()=>document.hidden||load(),9e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(D.at||0)>6e5)load()})}
+}</script></body></html>
