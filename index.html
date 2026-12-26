@@ -527,10 +527,10 @@ function render(){const n=now(),today=key(n);if(!sel||sel<today)sel=today;const 
  const bits=[];if(m)bits.push(isT&&nt?`${sent(nt.txt)} tonight, low ${nt.T}°.`:`${sent(m.txt)}, ${dy?'high':'low'} ${m.T}°.`);if(st.v)bits.push(st.v==='Poor'?'Not much of a night for stars.':`${st.v} stars from ${clock(st.s)} until ${st.toDawn?'dawn':clock(st.e)}.`);$('sub').textContent=bits.join(' ');
  $('upd').textContent=D.at?'Updated '+clock(D.at)+' island time.':'';draw()}
 $('days').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k){sel=k;render()}};
-$('share').onclick=async()=>{const u=location.href.split('#')[0];try{if(navigator.share&&!S)await navigator.share({title:'Fripp Today',url:u});else{await navigator.clipboard.writeText(u);$('share').textContent='Link copied';setTimeout(()=>$('share').textContent='Share',2e3)}}catch{}};
+$('share').onclick=async()=>{const u=location.origin+location.pathname;try{if(navigator.share&&!S)await navigator.share({title:'Fripp Today',url:u});else{await navigator.clipboard.writeText(u);$('share').textContent='Link copied';setTimeout(()=>$('share').textContent='Share',2e3)}}catch{}};
 if(S)$('share').hidden=true;
 const ro=new ResizeObserver(draw);ro.observe($('scene'));
 // Load a newer copy of the app when one is online; try each version once so it can never loop
-const VER='ebcfb0b046';async function fresh(){try{const v=(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();if(!/^[0-9a-f]{10}$/.test(v)||v===VER)return;let t;try{t=sessionStorage.getItem('tried');sessionStorage.setItem('tried',v)}catch{return}if(t===v)return;await fetch(location.pathname,{cache:'reload'});location.reload()}catch{}}
+const VER='c249f5b47c';async function fresh(){try{const v=(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();if(!/^[0-9a-f]{10}$/.test(v)||v===VER)return;let t;try{t=sessionStorage.getItem('tried');sessionStorage.setItem('tried',v)}catch{return}if(t===v)return;await fetch(location.pathname,{cache:'reload'}).catch(()=>{});location.replace(location.pathname+'?v='+v)}catch{}}
 load();if(!S){fresh();setInterval(()=>document.hidden||fresh(),3e5);document.addEventListener('visibilitychange',()=>document.hidden||fresh());setInterval(()=>{if(!document.hidden)Object.keys(D.err).length?load():render()},6e4);setInterval(()=>document.hidden||load(),9e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(D.at||0)>6e5)load()})}
 }</script></body></html>
