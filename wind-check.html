@@ -1,7 +1,0 @@
-<!DOCTYPE html><meta charset=utf-8><title>wind</title><pre id=o style="white-space:pre-wrap;font-size:11px"></pre><script>
-const L=s=>o.textContent+=s+'\n',J=u=>fetch(u).then(r=>r.ok?r.json():r.text().then(t=>{throw Error(r.status+t.slice(0,300))}));(async()=>{
-const i=await J('https://erddap.secoora.org/erddap/info/org_cormp_frp2/index.json');const v=i.table.rows.filter(r=>r[0]==='variable').map(r=>r[1]);L(v.join(' '));L(i.table.rows.filter(r=>r[2]==='units').map(r=>r[1]+'='+r[4]).join(' | '));
-const w=v.filter(x=>/^(wind|air_temp|air_press)/.test(x)&&!/_qc_tests/.test(x)&&/(_qc_agg|speed|gust|direction|temperature|pressure)$/.test(x)).slice(0,14);const d=await J(`https://erddap.secoora.org/erddap/tabledap/org_cormp_frp2.json?time,${w.join(',')}&time%3E=max(time)-5hours`);L(d.table.columnNames.join(' '));d.table.rows.forEach(r=>L(r.join(' ')));L('now '+new Date().toISOString());
-const g=(await J('https://api.weather.gov/gridpoints/CHS/69,54')).properties;for(const k of['windSpeed','windGust','windDirection'])L(k+' '+g[k].uom+' '+g[k].values.slice(0,8).map(x=>x.validTime.slice(5,13)+x.validTime.slice(25)+'='+(k==='windDirection'?x.value:Math.round(x.value/1.609))).join(' '));
-for(const s of['41033','KNBC','KHXD']){const a=(await J('https://api.weather.gov/stations/'+s+'/observations?limit=3')).features.map(f=>f.properties);L(s+' '+a.map(q=>q.timestamp+' '+q.windSpeed?.value+' '+q.windGust?.value+' '+q.windDirection?.value+' '+q.rawMessage).join(' | '))}
-L('DONE')})().catch(e=>L('ERR '+e+' DONE'))</script>
