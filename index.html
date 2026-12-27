@@ -56,9 +56,9 @@ footer{background:var(--sea);color:#fff;padding-block:18px 30px;font-size:15px}f
 <section class="night"><svg id="moon" viewBox="-34 -34 68 68" role="img"></svg><h2 id="sH">Tonight's stars</h2><div class="big" id="sBig">…</div><p id="sTxt"></p><div id="look"></div><dl id="sDl"></dl></section>
 </main>
 <footer><div class="wrap"><details><summary>Where these numbers come from</summary>
-<p>High and low tides are NOAA predictions for Fripps Inlet, in feet above average low water. The curve between them is an estimate. Daylight hours are drawn wider than night hours. Wind and storms can push the real water higher or lower.</p>
+<p>High and low tides are NOAA predictions for Fripps Inlet, in feet above average low water. The curve between them is an estimate. Wind and storms can push the real water higher or lower.</p>
 <p>A day is flagged as a king tide when NOAA predicts 6.6 feet or more at Charleston Harbor, the level South Carolina uses for its king tide notices.</p>
-<p>The sky in the picture follows the weather hour by hour: the forecast for hours to come, and what Hilton Head airport reported for hours gone by, or the Beaufort air station when Hilton Head is quiet. Rain is drawn when its chance is 40% or more.</p>
+<p>Today’s picture shows this minute: the sun or moon where it is on its way from rising, at the left, to setting, at the right, and the clouds and rain last reported at Hilton Head airport, or at the Beaufort air station when Hilton Head is quiet. The boat rides the tide as it is now, with the coming tides to its right. Pictures of later days show the whole day, using the forecast, with daylight drawn wider than night and rain drawn when its chance is 40% or more.</p>
 <p>Forecasts, cloud cover and warnings come from the National Weather Service. The offshore reading is the last air temperature and wind measured at the Fripp Nearshore buoy, about five miles out. It is often windier there than on the beach. Pressure is read at the same buoy, or at the Beaufort air station when the buoy is quiet.</p>
 <p>The star rating weighs forecast cloud cover against moonlight, counting only the hours of full darkness. Sun and moon times are calculated for the island.</p>
 <p>The things to look for are worked out for the island each night: planets, moon pairings, eclipses, meteor showers and bright stars. They use Astronomy Engine by Don Cross.</p>
@@ -470,7 +470,7 @@ function axis(a,b,u,w){const f=(u.set-u.rise)/(b-a),share=.3+.7*f,wn=f*(1-share)
 const cloud=(X,Y,k,f)=>`<path transform="translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${k.toFixed(2)})" d="M-27 12a10 10 0 0 1 1-20 15 15 0 0 1 28-6 12 12 0 0 1 19 9 9 9 0 0 1 5 17z" fill="${f}"/>`;
 
 // The moon as it looks tonight: right side lit while it grows, left side while it shrinks
-const moon=(X,Y,R,p)=>{const g=p<=.5,q=g?p:1-p,rx=(Math.abs(Math.cos(2*Math.PI*q))*R).toFixed(2);return`<g transform="translate(${X.toFixed(1)} ${Y.toFixed(1)})${g?'':' scale(-1 1)'}"><circle r="${R}" fill="#3a4668"/><path d="M0 ${-R}A${R} ${R} 0 0 1 0 ${R}A${rx} ${R} 0 0 ${q<.25?0:1} 0 ${-R}Z" fill="#fbf3d5"/></g>`};
+const moon=(X,Y,R,p,back='#3a4668')=>{const g=p<=.5,q=g?p:1-p,rx=(Math.abs(Math.cos(2*Math.PI*q))*R).toFixed(2);return`<g transform="translate(${X.toFixed(1)} ${Y.toFixed(1)})${g?'':' scale(-1 1)'}"><circle r="${R}" fill="${back}"/><path d="M0 ${-R}A${R} ${R} 0 0 1 0 ${R}A${rx} ${R} 0 0 ${q<.25?0:1} 0 ${-R}Z" fill="#fbf3d5"/></g>`};
 // Middle of the longest stretch between two times when the moon is up, if it is up for an hour or more
 const upMid=(f,t)=>{let best=null,st=null;for(let q=f;q<=t+6e5;q+=6e5){const o=q<=t&&moonUp(q)>0;if(o&&st===null)st=q;if(!o&&st!==null){if(q-st>=H&&(!best||q-st>best[1]-best[0]))best=[st,q];st=null}}return best&&(best[0]+best[1])/2};
 
@@ -514,7 +514,34 @@ function look(k){const A=window.Astronomy;if(!A)return[];const u=sun(k),n=now(),
  return m.map(([w,o])=>({w,...o,cl:(at(D.grid?.sky,o.t)??0)>70}))}
 
 /* ---- drawing ---- */
-function draw(){const el=$('scene'),w=el.clientWidth;if(!w||!sel)return;const h=340,a=mid(sel),b=mid(addDay(sel,1)),u=sun(sel),ax=axis(a,b,u,w),x=ax.x,y=v=>122+(8.4-v)/10*100;
+// Where a body is on its way across the sky: 0 as it rises, 1 as it sets, null when it is down
+const arc=(pos,n)=>{const up=t=>pos(new Date(t),LAT,LNG).altitude>-.0145;if(!up(n))return null;let p=n,q=n;while(up(p)&&n-p<17*H)p-=3e5;while(up(q)&&q-n<17*H)q+=3e5;return{f:(n-p)/(q-p),alt:Math.max(0,pos(new Date(n),LAT,LNG).altitude)}};
+// sun height in degrees, top of sky, bottom of sky, top of sea, bottom of sea
+const SKIES=[[-90,'#070f28','#16285a','#0d4152','#062630'],[-14,'#070f28','#16285a','#0d4152','#062630'],[-7,'#1c2a5e','#7d5f8c','#0f4a5b','#07303b'],[-1,'#5a78b4','#ff9d78','#12606f','#093f4a'],[4,'#7fb4d6','#ffc49a','#127386','#0b4f5c'],[12,'#6cc0e0','#c4e7f1','#127386','#0b4f5c'],[90,'#5cb8de','#b6e1ef','#127386','#0b4f5c']];
+// Today's picture: the sky at this minute, with the boat on the tide as it is now and the next tides ahead of it
+function drawNow(el,w,h){const n=now(),deg=SunCalc.getPosition(new Date(n),LAT,LNG).altitude*180/Math.PI,i0=SKIES.findIndex(q=>q[0]>=deg),A=SKIES[i0-1],B=SKIES[i0],z=(deg-A[0])/(B[0]-A[0]),day=deg>-3,k=sky(n-1)||sky(n)||{c:0};
+ const C=[1,2,3,4].map(i=>mix(rgb(A[i]),rgb(B[i]),z)),light=Math.max(0,Math.min(1,(deg+12)/14)),grey=mix(rgb('#232d45'),rgb(k.rain?'#74858f':'#a3b2ba'),light),cl=(k.c/100)**1.5*.85;C[0]=mix(C[0],grey,cl);C[1]=mix(C[1],grey,cl);
+ const g=(id,p,q)=>`<linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${css(p)}"/><stop offset="1" stop-color="${css(q)}"/></linearGradient>`;
+ let s=`<defs>${g('sky',C[0],C[1])}${g('sea',C[2],C[3])}</defs><rect width="${w}" height="275" fill="url(#sky)"/>`,r=7;const rnd=()=>(r=r*16807%2147483647)/2147483647;
+ const dark=Math.max(0,Math.min(1,(-6-deg)/8));if(dark)for(let i=0;i<w/3.2;i++){const X=rnd()*w,Y=8+rnd()*200,R=.5+rnd();if(rnd()>k.c/100)s+=`<circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${R.toFixed(1)}" fill="#fff" opacity="${(.85*dark).toFixed(2)}"/>`}
+ const place=o=>[34+o.f*(w-68),178-Math.sin(o.alt)*104],dim=k.c>85?.4:k.c>60?.7:1;
+ const mo=arc(SunCalc.getMoonPosition,n),mp=SunCalc.getMoonIllumination(new Date(n)).phase;if(mo&&mp>.03&&mp<.97){const[X,Y]=place(mo);s+=day?`<g opacity="${.6*dim}">${moon(X,Y,15,mp,'none')}</g>`:`<circle cx="${X}" cy="${Y}" r="27" fill="#fbf3d5" opacity="${.13*dim}"/><g opacity="${dim}">${moon(X,Y,18,mp)}</g>`}
+ const so=arc(SunCalc.getPosition,n);if(so){const[X,Y]=place(so),low=deg<6,f=low?'#ffb03a':'#ffd045';if(k.c<30&&!low)for(let i=0;i<12;i++){const q=i*Math.PI/6;s+=`<path d="M${(X+Math.cos(q)*26).toFixed(1)} ${(Y+Math.sin(q)*26).toFixed(1)}L${(X+Math.cos(q)*34).toFixed(1)} ${(Y+Math.sin(q)*34).toFixed(1)}" stroke="#ffc93c" stroke-width="3" stroke-linecap="round"/>`}
+  s+=`<circle cx="${X}" cy="${Y}" r="29" fill="${f}" opacity="${.3*dim}"/><circle cx="${X}" cy="${Y}" r="20" fill="${f}" opacity="${dim}"/>`}
+ const nC=k.c<12?0:Math.max(1,Math.round(k.c/100*w/46)),tone=mix(rgb('#4a587f'),mix([255,255,255],rgb(k.rain?'#61727d':'#c3ced4'),k.rain?.9:(k.c/100)**2),light);
+ for(let i=0;i<nC;i++){const X=(i+.25+rnd()*.5)*w/nC,Y=66+rnd()*62;if(k.rain)for(let q=-1;q<=1;q++)for(const e of[0,34])s+=`<path d="M${(X+q*14-e*.3).toFixed(1)} ${(Y+20+(q&1)*6+e).toFixed(1)}l-5 15" stroke="${light>.5?'#2f6f93':'#8fb6d6'}" stroke-width="2.4" stroke-linecap="round"/>`;
+  if(k.storm&&i%2===0)s+=`<path d="M${(X+3).toFixed(1)} ${(Y+10).toFixed(1)}l-8 15h7l-4 13 13-18h-7l5-10z" fill="#ffd045"/>`;s+=cloud(X,Y,.7+k.c/100*.5,css(tone))}
+ const bx=w*.29,ph=w/13.5,x=t=>bx+(t-n)/H*ph,T=X=>n+(X-bx)/ph*H,y=v=>184+(8.4-v)*7.6,pill=(X,Y,t,W)=>`<rect x="${X-W/2}" y="${Y}" width="${W}" height="25" rx="12.5" fill="#0a313b"/><text x="${X}" y="${Y+17}" text-anchor="middle">${t}</text>`;
+ if(D.fripp?.length&&level(n)!=null){let p='';for(let i=0;i<=120;i++){const v=level(T(w*i/120));if(v!=null)p+=(p?'L':'M')+(w*i/120).toFixed(1)+' '+y(v).toFixed(1)}
+  s+=`<path d="${p}L${w} ${h}L0 ${h}Z" fill="url(#sea)"/><path d="${p}" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+  for(const e of D.fripp){const X=x(e.t);if(X<0||X>w)continue;const L=Math.max(34,Math.min(w-34,X)),Y=Math.max(...[-28,-14,0,14,28].map(d=>y(level(T(L+d))??9)-(e.k==='H'?8:0)),y(e.v)),past=e.t<n;s+=`<circle cx="${X}" cy="${y(e.v)}" r="4.5" fill="#fff"/><g text-anchor="middle"${past?' opacity=".72"':''}><text class="h" x="${L}" y="${Y+30}">${e.k==='H'?'High':'Low'}</text><text x="${L}" y="${Y+48}">${clock(e.t)}</text><text x="${L}" y="${Y+66}">${ft(e.v)}</text></g>`}
+  const Y=y(level(n)),hit=[mo&&place(mo),so&&place(so)].some(q=>q&&Math.abs(q[0]-bx)<56&&Math.abs(q[1]-Y+64)<46);s+=`<g transform="translate(${bx} ${Y+1})"><path d="M-17 -8H17L11 4H-11Z" fill="#c8402a"/><path d="M-1 -11V-46L-17 -13Z" fill="#fff"/><path d="M2 -11V-40L14 -13Z" fill="#ffe3b0"/></g>`+(hit?pill(bx+46,Y-46,'Now',48):pill(bx,Y-76,'Now',48))}
+ else s+=`<rect y="215" width="${w}" height="125" fill="url(#sea)"/>`;
+ // the sunrise or sunset just gone, and the one coming
+ const u=sun(key(n)),ev=n<u.rise?[['Sunset',sun(addDay(key(n),-1)).set],['Sunrise',u.rise]]:n<u.set?[['Sunrise',u.rise],['Sunset',u.set]]:[['Sunset',u.set],['Sunrise',sun(addDay(key(n),1)).rise]];
+ ev.forEach(([l,t],i)=>s+=pill(i?w-72:72,9,l+' '+clock(t).replace(/ [ap]m/,''),116));
+ el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.setAttribute('aria-label','The sky and tide right now');el.innerHTML=s}
+function draw(){const el=$('scene'),w=el.clientWidth;if(!w||!sel)return;if(sel===key(now()))return drawNow(el,w,340);el.setAttribute('aria-label','Tide curve for the day');const h=340,a=mid(sel),b=mid(addDay(sel,1)),u=sun(sel),ax=axis(a,b,u,w),x=ax.x,y=v=>122+(8.4-v)/10*100;
  const key0=[[a-H,'#0c1f45'],[u.dawn,'#0c1f45'],[u.rise-H*.4,'#6c5b92'],[u.rise,'#ffab85'],[u.rise+H,'#a9dcec'],[u.set-H,'#a9dcec'],[u.set,'#ff9d78'],[u.set+H*.4,'#6c5b92'],[u.dark,'#0c1f45'],[b+H,'#0c1f45']],lit=t=>t>u.rise-H*.4&&t<u.set+H*.4;
  const col=t=>{const n=key0.findIndex(q=>q[0]>=t),p=key0[n-1],q=key0[n],ks=[-1,-.5,0,.5,1].map(z=>sky(t+z*H)).filter(Boolean),av=f=>ks.reduce((z,k)=>z+f(k),0)/ks.length;let c=mix(rgb(p[1]),rgb(q[1]),(t-p[0])/(q[0]-p[0]));if(ks.length)c=mix(c,lit(t)?mix(rgb('#a3b2ba'),rgb('#74858f'),av(k=>+k.rain)):rgb('#27324c'),(av(k=>k.c)/100)**1.5*.85);return css(c)};
  let s=`<defs><linearGradient id="sky">${[...Array(73)].map((_,i)=>{const X=w*i/72;return`<stop offset="${(i/72*100).toFixed(2)}%" stop-color="${col(Math.min(b-1,Math.max(a,ax.t(X))))}"/>`}).join('')}</linearGradient><linearGradient id="sea" x2="0" y2="1"><stop stop-color="#127386"/><stop offset=".55" stop-color="#0b4f5c"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#sky)"/>`;
@@ -579,6 +606,6 @@ $('share').onclick=async()=>{const u=location.origin+location.pathname;try{if(na
 if(S)$('share').hidden=true;
 const ro=new ResizeObserver(draw);ro.observe($('scene'));
 // Load a newer copy of the app when one is online; try each version once so it can never loop
-const VER='65f7970368';async function fresh(){try{const v=(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();if(!/^[0-9a-f]{10}$/.test(v)||v===VER)return;let t;try{t=sessionStorage.getItem('tried');sessionStorage.setItem('tried',v)}catch{return}if(t===v)return;await fetch(location.pathname,{cache:'reload'}).catch(()=>{});location.replace(location.pathname+'?v='+v)}catch{}}
+const VER='7fca8aaf0d';async function fresh(){try{const v=(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();if(!/^[0-9a-f]{10}$/.test(v)||v===VER)return;let t;try{t=sessionStorage.getItem('tried');sessionStorage.setItem('tried',v)}catch{return}if(t===v)return;await fetch(location.pathname,{cache:'reload'}).catch(()=>{});location.replace(location.pathname+'?v='+v)}catch{}}
 load();if(!S){fresh();setInterval(()=>document.hidden||fresh(),3e5);document.addEventListener('visibilitychange',()=>document.hidden||fresh());setInterval(()=>{if(!document.hidden)Object.keys(D.err).length?load():render()},6e4);setInterval(()=>document.hidden||load(),9e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(D.at||0)>6e5)load()})}
 }</script></body></html>
