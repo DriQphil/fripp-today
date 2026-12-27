@@ -1,0 +1,11 @@
+<!DOCTYPE html><meta charset=utf-8><title>check</title><pre id=o>loading</pre><div id=p></div><script>
+(async()=>{const R='https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows?service=WMS&version=1.1.1&request=';let o='';
+const t0=performance.now(),x=await(await fetch(R+'GetCapabilities')).text();o+='caps bytes '+x.length+' ms '+Math.round(performance.now()-t0)+'\n';
+const d=x.match(/<(Extent|Dimension)[^>]*name="time"[^>]*>[^<]*/g)||[];o+=d.map(s=>s.slice(0,300)+' ... '+s.slice(-120)).join('\n')+'\n';
+const T=[...new Set([...x.matchAll(/20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z/g)].map(m=>m[0]))].sort();o+='n '+T.length+' first '+T[0]+' last '+T.at(-1)+' now '+new Date().toISOString()+'\n';
+const L=Date.parse(T.at(-1));o+='gaps min '+T.slice(1).map((t,i)=>((Date.parse(t)-Date.parse(T[i]))/6e4).toFixed(1)).slice(-50).join(' ')+'\n';
+const near=m=>T.reduce((a,b)=>Math.abs(Date.parse(b)-(L-m*6e4))<Math.abs(Date.parse(a)-(L-m*6e4))?b:a);
+for(const m of[90,45,0]){const t=near(m),u=R+'GetMap&layers=conus_bref_qcd&styles=&format=image/png&transparent=true&srs=EPSG:3857&width=360&height=210&bbox=-9117880,3712000,-8797880,3898667&time='+t,a=performance.now();
+const r=await fetch(u),b=await r.blob();o+=m+' '+t+' '+r.status+' '+b.type+' '+b.size+' ms '+Math.round(performance.now()-a)+'\n';const i=new Image;i.src=URL.createObjectURL(b);p.append(i)}
+document.getElementById('o').textContent=o+'DONE'})().catch(e=>document.getElementById('o').textContent='ERR '+e)
+</script><style>pre{white-space:pre-wrap;font-size:12px}img{display:block;border:1px solid}</style>
