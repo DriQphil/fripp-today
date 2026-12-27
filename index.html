@@ -65,9 +65,18 @@ footer{background:var(--sea);color:#fff;padding-block:18px 30px;font-size:15px}f
 <p>Rip current risk comes from the National Weather Service surf forecast for Hunting Island, Fripp Island and nearby beaches, which runs from April to early November. In other months, rip currents still happen but no daily risk is published. Even on low-risk days they can form, especially near groins, jetties and inlets.</p>
 <p>Forecasts, cloud cover and warnings come from the National Weather Service. The offshore reading is the last air temperature and wind measured at the Fripp Nearshore buoy, about five miles out. It is often windier there than on the beach. Whitecaps, and waves when the buoy has no recent reading, follow the National Weather Service forecast for the water about three miles off the island, with whitecaps judged from the wind. They describe open water, not the surf at the beach. Pressure is read at the same buoy, or at the Beaufort air station when the buoy is quiet.</p>
 <p>The star rating weighs forecast cloud cover against moonlight, counting only the hours of full darkness. Sun and moon times are calculated for the island.</p>
-<p>The things to look for are worked out for the island each night: planets, moon pairings, eclipses, meteor showers and bright stars. They use Astronomy Engine by Don Cross.</p>
-<p>For planning a day out, not for navigation or emergencies.</p></details>
-<p id="upd"></p><p>From Solaia, on the south end of the island.</p></div></footer>
+<p>The things to look for are worked out for the island each night: planets, moon pairings, eclipses, meteor showers and bright stars. They use Astronomy Engine by Don Cross.</p></details>
+<p>For planning a day out, not for navigation, swimming safety or emergencies.</p><p id="upd"></p><p>From Solaia, on the south end of the island.</p></div></footer>
+<style>
+#ack{border:0;border-radius:20px;background:var(--bg);color:var(--ink);padding:24px 22px 20px;width:min(430px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow:auto;margin:auto auto max(14px,env(safe-area-inset-bottom))}#ack::backdrop{background:rgba(4,22,28,.62)}
+#ack h2{font-size:25px;color:var(--ink);font-weight:600}#ack p{margin-top:10px}#ack button{width:100%;min-height:50px;margin-top:18px;border:0;border-radius:12px;background:#0b6476;color:#fff;font-weight:600;font-size:17px}
+@media (min-width:700px){#ack{margin:auto}}
+</style>
+<dialog id="ack" aria-labelledby="ackH"><h2 id="ackH" tabindex="-1" autofocus style="outline:0">Before you head out</h2>
+<p>Fripp Today is a guide for planning your day. Its tides, weather and waves are mostly forecasts, and they can be wrong or out of date.</p>
+<p>It can’t tell you whether the water is safe. Check conditions at the beach before you swim, and don’t use this for boating, navigation or emergencies.</p>
+<p>In an emergency, call 911.</p>
+<button id="ackB">Got it</button></dialog>
 <script src="astronomy.min.js"></script>
 <script>/* SunCalc 1.9.0
 Copyright (c) 2014, Vladimir Agafonkin
@@ -637,8 +646,10 @@ function render(){const n=now(),today=key(n);if(!sel||sel<today)sel=today;const 
 $('days').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k){sel=k;render()}};
 $('share').onclick=async()=>{const u=location.origin+location.pathname;try{if(navigator.share&&!S)await navigator.share({title:'Fripp Today',url:u});else{await navigator.clipboard.writeText(u);$('share').textContent='Link copied';setTimeout(()=>$('share').textContent='Share',2e3)}}catch{}};
 if(S)$('share').hidden=true;
+// A one-time note about what the app can't do; each browser remembers that it was read
+if(!S){let seen;try{seen=localStorage.getItem('ack')}catch{}const a=$('ack');if(!seen&&a.showModal){a.showModal();$('ackB').onclick=()=>a.close();a.addEventListener('close',()=>{try{localStorage.setItem('ack','1')}catch{}})}}
 const ro=new ResizeObserver(draw);ro.observe(document.body);
 // Load a newer copy of the app when one is online; try each version once so it can never loop
-const VER='668cb1b452';async function fresh(){try{const v=(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();if(!/^[0-9a-f]{10}$/.test(v)||v===VER)return;let t;try{t=sessionStorage.getItem('tried');sessionStorage.setItem('tried',v)}catch{return}if(t===v)return;await fetch(location.pathname,{cache:'reload'}).catch(()=>{});location.replace(location.pathname+'?v='+v)}catch{}}
+const VER='212e399358';async function fresh(){try{const v=(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();if(!/^[0-9a-f]{10}$/.test(v)||v===VER)return;let t;try{t=sessionStorage.getItem('tried');sessionStorage.setItem('tried',v)}catch{return}if(t===v)return;await fetch(location.pathname,{cache:'reload'}).catch(()=>{});location.replace(location.pathname+'?v='+v)}catch{}}
 load();if(!S){fresh();setInterval(()=>document.hidden||fresh(),3e5);document.addEventListener('visibilitychange',()=>document.hidden||fresh());setInterval(()=>{if(!document.hidden)Object.keys(D.err).length?load():render()},6e4);setInterval(()=>document.hidden||load(),9e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(D.at||0)>6e5)load()})}
 }</script></body></html>
