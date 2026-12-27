@@ -25,13 +25,13 @@ button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px soli
 .top{display:flex;justify-content:space-between;align-items:center;padding-top:10px}.top b{font:600 18px Gabarito,sans-serif}
 .top button{background:none;border:0;min-height:44px;padding:0 4px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
 #note{background:var(--coral);color:light-dark(#fff,#072a33);font-size:14px;padding:7px 18px;text-align:center}
-#alerts details{background:#ffd27a;color:#3a2500;border-radius:10px;padding:10px 14px;margin:6px 0 10px}#alerts summary{font-weight:600;cursor:pointer}#alerts p{white-space:pre-line;font-size:15px;margin-top:8px}
+#alerts details{background:#ffd27a;color:#3a2500;border-radius:12px;padding:12px 16px;margin:6px 0 10px}#alerts .red{background:#b3261e;color:#fff}#alerts .cold{background:#cfe8f7;color:#0b3350}#alerts summary{cursor:pointer;list-style:none}#alerts summary::-webkit-details-marker{display:none}#alerts summary b{display:block;font:600 23px/1.2 Gabarito,sans-serif}#alerts summary span{display:block;margin-top:4px;font-size:16px}#alerts p{white-space:pre-line;font-size:15px;margin-top:10px}
 .head{padding-block:6px 14px}h1{font-size:clamp(32px,8.6vw,52px)}.head p{margin-top:8px;font-size:17px;max-width:60ch}
 .king{display:inline-block;background:var(--coral);color:light-dark(#fff,#072a33);border-radius:99px;padding:3px 13px;font-weight:600;margin-bottom:8px}
 </style>
 <div id="note" hidden></div>
 <header class="wrap"><div class="top"><b>Fripp Today</b><button id="share">Share</button></div>
-<div id="alerts"></div>
+<div id="alerts" aria-live="polite"></div>
 <div class="head"><span class="king" id="king" hidden>King tide</span><h1 id="h1">Checking the tide…</h1><p id="sub" class="soft"></p></div></header>
 <style>
 #scene{display:block;width:100%;height:250px;background:var(--sea)}#chart{display:block;width:100%;height:216px;margin:4px 0 14px;font:14px Figtree,system-ui,sans-serif}#chart text{fill:var(--ink)}#chart .s{fill:var(--soft);font-size:13px}#chart .h{font-weight:600}#scene text{font-family:Figtree,system-ui,sans-serif;font-size:14px;fill:#fff}#scene .h{font-weight:600;font-size:15px}
@@ -72,6 +72,7 @@ footer{background:var(--sea);color:#fff;padding-block:18px 30px;font-size:15px}f
 <p>A day is flagged as a king tide when NOAA predicts 6.6 feet or more at Charleston Harbor, the level South Carolina uses for its king tide notices.</p>
 <p>Today’s picture shows this minute: the sun or moon where it is on its way from rising, at the left, to setting, at the right, with clouds from the GOES weather satellite, read over Fripp every five minutes in daylight. Near sunrise and sunset and at night, or if the satellite can’t be read, clouds come from the latest report at Hilton Head airport (or the Beaufort air station) together with the forecast. Pictures of later days show the daytime forecast. The water in the picture sits a little higher or lower with the tide. In the tide chart, night is shaded and the red line is now. Rain in today’s picture follows the radar within about a mile of Fripp, checked every five minutes. If the radar can’t be read, it goes by the airport report and the forecast.</p>
 <p>Rip current risk comes from the National Weather Service surf forecast for Hunting Island, Fripp Island and nearby beaches, which runs from April to early November. In other months no daily risk is published, so the app watches the wave buoy and warns when waves there reach 3.5 feet. In 2025 and 2026, waves that high nearly always came on days forecasters rated moderate or high risk, but about half of those riskier days had smaller waves. No warning does not mean the water is safe. Even on low-risk days they can form, especially near groins, jetties and inlets.</p>
+<p>Official warnings, such as severe thunderstorm warnings, come from the National Weather Service and are checked every minute while the app is open. Lightning comes from NOAA’s GOES-19 weather satellite, usually within a minute or two. The satellite can place a flash two or three miles off and misses some, more by day than at night, so the app warns at 10 miles, and no warning never means it is safe. If you hear thunder, go inside. The freeze warning is the app’s own reading of the forecast, for 32° or below in the next two days. The app can’t send alerts to a closed phone.</p>
 <p>Forecasts, cloud cover and warnings come from the National Weather Service. The offshore reading is the last air temperature and wind measured at the Fripp Nearshore buoy, about five miles out. It is often windier there than on the beach. Whitecaps, and waves when the buoy has no recent reading, follow the National Weather Service forecast for the water about three miles off the island, with whitecaps judged from the wind. They describe open water, not the surf at the beach. The hourly forecast and the radar picture are theirs too, laid over a map from OpenFreeMap and OpenStreetMap. Close up, the rain is smoothed for looks: the radar measures it in squares about half a mile across. Radar shows rain in the air, some of which may not reach the ground. Pressure is read at the same buoy, or at the Beaufort air station when the buoy is quiet.</p>
 <p>The star rating weighs forecast cloud cover against moonlight, counting only the hours of full darkness. Sun and moon times are calculated for the island.</p>
 <p>The things to look for are worked out for the island each night: planets, moon pairings, eclipses, meteor showers and bright stars. They use Astronomy Engine by Don Cross.</p></details>
@@ -488,6 +489,55 @@ function measured(n){const g=D.gauge,last=recent(g?.at(-1),n,2);if(!last||!D.fri
  if(hi&&n-hi.t<13*H){const w=g.filter(r=>r.t>hi.t-H&&r.t<hi.t+1.75*H);if(w.length>=10){const pk=w.reduce((a,b)=>b.v>a.v?b:a);if(pk.t<last.t-H/5)o.hi={v:pk.v,d:pk.v-hi.v}}}
  const big=d=>`about ${Math.max(1,Math.round(Math.abs(d)*2)/2)} ft ${d>0?'higher':'lower'} than predicted`,hr=g.filter(r=>r.t>last.t-H).map(r=>r.v-level(r.t)),av=hr.reduce((a,b)=>a+b,0)/hr.length;
  if(hr.length>=5&&Math.abs(av)>=1.25)o.say=` The water is ${big(av)} right now.`;else if(o.hi&&Math.abs(o.hi.d)>=.75)o.say=` The last high tide was ${big(o.hi.d)}.`;return o}
+// Lightning from the GOES-19 satellite. NOAA posts one file every 20 seconds; the app reads only the few kilobytes that hold flash positions
+const GLM='https://noaa-goes19.s3.amazonaws.com/';
+const glmDir=t=>{const d=new Date(t),y=d.getUTCFullYear();return`GLM-L2-LCFA/${y}/${String(Math.floor((d-Date.UTC(y,0,0))/864e5)).padStart(3,'0')}/${String(d.getUTCHours()).padStart(2,'0')}/`};
+const glmT=k=>{const m=k.match(/_e(\d{4})(\d{3})(\d\d)(\d\d)(\d\d)/);return m?Date.UTC(+m[1],0,+m[2],+m[3],+m[4],+m[5]):0};
+const quick=(u,o={})=>fetch(u,{...o,signal:AbortSignal.timeout(12e3)});
+const okR=r=>{if(!r.ok)throw Error('lightning '+r.status);return r};
+const glmList=async(t,from)=>{const d=glmDir(t),[,y,n,h]=d.match(/(\d{4})\/(\d{3})\/(\d\d)/),mm=glmDir(from)===d?String(new Date(from).getUTCMinutes()).padStart(2,'0'):'00';
+ return[...(await quick(`${GLM}?list-type=2&prefix=${d}&start-after=${d}OR_GLM-L2-LCFA_G19_s${y}${n}${h}${mm}`,{cache:'no-store'}).then(okR).then(r=>r.text())).matchAll(/<Key>([^<]+\.nc)<\/Key>/g)].map(m=>m[1])};
+const glmBytes=(k,a,b)=>quick(GLM+k,{headers:{Range:`bytes=${a}-${b-1}`}}).then(r=>{if(r.status!==206)throw Error('lightning '+r.status);return r.arrayBuffer()});
+// where a file keeps its latitude and longitude tables. The layout stays the same from file to file, so it is worked out once and checked on every read
+let glmMap=null;try{glmMap=JSON.parse(localStorage.getItem('glm'))}catch{}
+async function glmLearn(k){if(!window.hdf5)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='hdf5.js';s.onload=ok;s.onerror=()=>no(Error('no reader'));document.head.append(s)});
+ const f=new hdf5.File(await quick(GLM+k).then(okR).then(r=>r.arrayBuffer()),'g');glmMap=['flash_lat','flash_lon'].map(n=>{const d=f.get(n)._dataobjects;d._get_chunk_params();if(!d._chunk_address||d.dtype!=='<f4')throw Error('lightning layout');return{a:d._chunk_address,n:d._chunk_dims,f:(d.filter_pipeline||[]).map(x=>x.get('filter_id'))}});if(glmMap.some(m=>m.f.some(x=>x>3)))throw Error('lightning layout');try{localStorage.setItem('glm',JSON.stringify(glmMap))}catch{}}
+async function glmUnpack(b,f){for(const id of[...f].reverse()){if(id===3)b=b.slice(0,-4);if(id===1)b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+ if(id===2){const s=new Uint8Array(b),o=new Uint8Array(s.length),n=s.length>>2;for(let j=0;j<4;j++)for(let i=0;i<n;i++)o[i*4+j]=s[j*n+i];b=o.buffer}}return new Float32Array(b)}
+async function glmRead(k){const M=glmMap,lo=Math.min(...M.map(m=>m.a)),hi=Math.max(...M.map(m=>m.a))+24+8*48,h=await glmBytes(k,lo,hi),v=new DataView(h),U=p=>Number(v.getBigUint64(p,true));
+ const C=M.flatMap((m,w)=>{let p=m.a-lo;if(v.getUint32(p)!==0x54524545||v.getUint8(p+4)!==1||v.getUint8(p+5)!==0)throw Error('lightning moved');const n=v.getUint16(p+6,true),e=16+8*m.n;p+=24;if(n>8)throw Error('lightning moved');return[...Array(n)].map((_,i)=>({w,f:m.f,z:v.getUint32(p+i*e,true),at:U(p+i*e+8),a:U(p+i*e+8+8*m.n)}))});
+ if(!C.length)return[];const a=Math.min(...C.map(c=>c.a)),b=Math.max(...C.map(c=>c.a+c.z));if(b-a>3e5)throw Error('lightning moved');const d=await glmBytes(k,a,b),o=[[],[]];for(const c of C){const x=await glmUnpack(d.slice(c.a-a,c.a-a+c.z),c.f);x.forEach((q,i)=>o[c.w][c.at+i]=q)}
+ const p=o[0].map((q,i)=>[q,o[1][i]]).filter(q=>Math.abs(q[0])<1e30);if(p.some(q=>!(Math.abs(q[0])<=90&&Math.abs(q[1])<=180)))throw Error('lightning moved');return p}
+
+// Every flash within 50 miles in the last half hour. A satellite places a flash to within two or three miles, which is why the warning starts at 10
+const L={seen:new Map,a:[],done:0,busy:0,err:0},NEARLTG=10,WAIT=30*6e4;
+async function lightning(){if(S||L.busy||document.hidden)return;L.busy=1;const n=Date.now(),from=n-WAIT;let learned=0,bad=0;
+ try{const keys=(await Promise.all([...new Set([from,n].map(glmDir))].map((d,i)=>glmList(i?n:from,from)))).flat().filter(k=>glmT(k)>from&&!L.seen.has(k)).sort().reverse();
+  if(keys.length&&!glmMap){learned=1;await glmLearn(keys[0])}let i=0,relearn=null;
+  await Promise.all([...Array(6)].map(async()=>{while(i<keys.length&&bad<8){const k=keys[i++];let p;try{p=await glmRead(k)}catch(e){if(!/moved/.test(e.message)||learned&&!relearn){bad++;continue}learned=1;relearn??=glmLearn(k);try{await relearn;p=await glmRead(k)}catch{bad++;continue}}
+   const t=glmT(k);L.seen.set(k,t);for(const[y,x]of p){const N=(y-LAT)*69.05,E=(x-LNG)*69.17*Math.cos(LAT*Math.PI/180),d=Math.hypot(N,E);if(d<=50)L.a.push({t,d,w:['north','northeast','east','southeast','south','southwest','west','northwest'][Math.round(Math.atan2(E,N)/Math.PI*4+8)%8]})}}}));L.err=0}catch{L.err=1}
+ for(const[k,t]of L.seen)if(t<Date.now()-WAIT-6e5)L.seen.delete(k);L.a=L.a.filter(q=>q.t>Date.now()-WAIT-6e4);L.done=1;L.busy=0;render()}
+// Working only if the newest picture is under six minutes old and most of the half hour was read
+const ltgOK=n=>{const t=[...L.seen.values()].filter(q=>q>n-WAIT);return t.length>=60&&n-Math.max(...t)<36e4};
+const ltgNow=n=>L.a.filter(q=>n-q.t<WAIT);
+const far=q=>q.d<2?'about 2 miles away or less':`about ${Math.round(q.d)} miles to the ${q.w}`;
+function ltgRow(n){if(S)return null;const a=ltgNow(n),c=a.length?a.reduce((x,q)=>q.d<x.d?q:x):null;if(c)return c.d<=NEARLTG?['Within 10 miles','w']:[`Nearest ${far(c)}`];return ltgOK(n)?['None within 50 miles']:[L.done?'Not available':'Checking']}
+
+/* ---- warnings at the top ---- */
+const warnings=()=>get(W+`alerts/active?point=${LAT},${LNG}`).then(j=>j.features.map(f=>f.properties).filter(p=>p.messageType!=='Cancel').map(p=>({e:p.event,u:p.ends||p.expires,d:p.description,i:p.instruction})));
+// The Charleston office issues freeze warnings only from March through November, so the app reads the forecast itself all year
+function freeze(n){let a=(D.hr||[]).filter(p=>p.s>n-H&&p.s<n+48*H&&p.T<=32),low,len=0;if(a.length){a=a.filter(p=>p.s<a[0].s+14*H);low=a.reduce((x,p)=>p.T<x.T?p:x);len=a.length}
+ else{if(D.hr)return null;const f=D.fc?.find(p=>!p.day&&p.e>n&&p.s<n+36*H&&p.T<=32);if(!f)return null;a=[f];low={s:f.e-H/2,T:f.T}}
+ const nk=key(low.s-12*H),today=key(n),tag=len&&a[0].s<=n?'':nk===today?' tonight':key(low.s)===today?' this morning':' '+wdl(mid(nk)+12*H)+' night';
+ return{r:3,c:'cold',e:tag?'Freeze warning'+tag:'Freezing now',l:`Down to ${low.T}°${len?` around ${clock(low.s).replace(':00','')}${key(low.s)!==today?' '+wdl(low.s):''}, at or below freezing for about ${len===1?'an hour':len+' hours'}`:''}. Bring in pets and plants, and let outdoor taps drip.`,
+  d:'This comes from the forecast, not from an official alert. The National Weather Service office in Charleston issues freeze warnings only from March through November, so in winter the app checks the forecast itself.\n\nBring pets indoors. Move tender plants inside or cover them. Wrap or drain outdoor pipes, or let the taps drip slowly.'}}
+function banners(n,today){const o=(D.alerts||[]).filter(x=>!x.u||Date.parse(x.u)>n).map(x=>{const w=/warning$/i.test(x.e),f=/freeze|frost/i.test(x.e);return{r:/tornado warning|hurricane warning|extreme wind|storm surge warning/i.test(x.e)?0:w?2:4,c:f?'cold':w?'red':'',e:x.e,l:(x.u?'Until '+(key(Date.parse(x.u))===today?'':wd(Date.parse(x.u))+' ')+clock(Date.parse(x.u))+'. ':'')+'Tap for details.',d:[x.d,x.i].filter(Boolean).join('\n\n')}});
+ const z=ltgNow(n).filter(q=>q.d<=NEARLTG);if(z.length){const c=z.reduce((x,q)=>q.d<x.d?q:x),t=Math.max(...z.map(q=>q.t));o.push({r:1,c:'red',e:'Lightning within 10 miles',l:`Closest flash ${far(c)}. Last one seen at ${clock(t)}. Go indoors now, and stay in until 30 minutes after the last flash or thunder.`,d:'A weather satellite saw this. It can place a flash two or three miles off, and it misses some, so no warning here never means it is safe. If you hear thunder, go inside.'})}
+ if(!o.some(x=>/freeze/i.test(x.e))){const f=freeze(n);if(f)o.push(f)}
+ if(D.rip?.d?.[today]==='High'&&!D.alerts?.some(x=>/rip/i.test(x.e)))o.push({r:4,c:'',e:'High rip current risk today',l:'Stay out of the surf. Tap for details.',d:'The National Weather Service says life-threatening rip currents are likely in the surf. The safest choice is to stay out of the water.\n\nIf one catches you, stay calm, float, and signal for help. Swim along the beach, not against the current, until you are out of it, then angle back to shore. If someone else is caught, call 911 and throw them something that floats.'});
+ return o.sort((a,b)=>a.r-b.r)}
+let shown='';function drawBanners(n,today){const h=banners(n,today).map(x=>`<details class="${x.c}" data-e="${esc(x.e)}"><summary><b>${esc(x.e)}</b><span>${esc(x.l)}</span></summary><p>${esc(x.d)}</p></details>`).join('')+(D.err.alerts&&!S?'<p class="soft">Weather alerts aren’t loading right now.</p>':'');if(h===shown)return;shown=h;
+ const op=[...$('alerts').querySelectorAll('details[open]')].map(e=>e.dataset.e);$('alerts').innerHTML=h;for(const e of $('alerts').querySelectorAll('details'))e.open=op.includes(e.dataset.e)}
 let busy;
 async function load(){if(S){Object.assign(D,S);render();return}if(busy)return;busy=1;
  const a=key(now()),part=(n,p)=>p.then(v=>{D[n]=v;delete D.err[n]},()=>{D.err[n]=1}).then(render);
@@ -503,7 +553,7 @@ async function load(){if(S){Object.assign(D,S);render();return}if(busy)return;bu
   part('surge',surge()),part('gauge',gauge()),part('wave',wave()),
   part('obs',pressure()),
   part('past',reports()),
-  part('alerts',get(W+`alerts/active?point=${LAT},${LNG}`).then(j=>j.features.map(f=>({e:f.properties.event,u:f.properties.ends||f.properties.expires,d:f.properties.description,i:f.properties.instruction}))))]);
+  part('alerts',warnings())]);
  D.at=Date.now();busy=0;render()}
 
 /* ---- tide, sun, moon ---- */
@@ -708,7 +758,7 @@ const fail='Not available right now. It will try again shortly.';
 function render(){const n=now(),today=key(n);if(!sel||sel<today)sel=today;const isT=sel===today,a=mid(sel),b=mid(addDay(sel,1));
  $('note').hidden=!S;if(S)$('note').textContent='Preview with real readings saved '+md(S.now)+' at '+clock(S.now)+'. The hosted version updates itself.';
  // alerts
- $('alerts').innerHTML=[...(D.alerts||[]),...(D.rip?.d?.[today]==='High'&&!D.alerts?.some(x=>/rip/i.test(x.e))?[{e:'High rip current risk today',d:'The National Weather Service says life-threatening rip currents are likely in the surf. The safest choice is to stay out of the water.\n\nIf one catches you, stay calm, float, and signal for help. Swim along the beach, not against the current, until you are out of it, then angle back to shore. If someone else is caught, call 911 and throw them something that floats.'}]:[])].map(x=>`<details><summary>${esc(x.e)}${x.u?' until '+esc(wd(Date.parse(x.u))+' '+clock(Date.parse(x.u))):''}</summary><p>${esc([x.d,x.i].filter(Boolean).join('\n\n'))}</p></details>`).join('');
+ drawBanners(n,today);
  // days
  const ds=[...Array(7)].map((_,i)=>addDay(today,i)),hi=k=>D.fc?.find(p=>p.day&&key(p.s)===k)?.T;
  const foc=document.activeElement?.dataset?.k;$('days').innerHTML=ds.map((k,i)=>`<button data-k="${k}" aria-pressed="${k===sel}" class="${king(k)?'k':''}" ${king(k)?'aria-label="'+wdl(mid(k)+12*H)+', king tide"':''}>${i?wd(mid(k)+12*H):'Today'}<small>${hi(k)!=null?hi(k)+'°':!i&&at(D.grid?.temp,n)!=null?Math.round(at(D.grid.temp,n)*1.8+32)+'°':'&nbsp;'}</small><i></i></button>`).join('');if(foc)$('days').querySelector(`[data-k="${foc}"]`)?.focus();
@@ -724,7 +774,7 @@ function render(){const n=now(),today=key(n);if(!sel||sel<today)sel=today;const 
  // weather
  const dy=D.fc?.find(p=>p.day&&key(p.s)===sel),nt=D.fc?.find(p=>!p.day&&key(p.s)===sel),m=dy||nt;
  if(m){const T=isT?at(D.grid?.temp,n):null,cur=T!=null?Math.round(T*1.8+32):null;$('wBig').textContent=cur!=null?cur+'° now':(dy?'High ':'Low ')+m.T+'°';$('wTxt').textContent=dy&&nt?`${sent(dy.txt)}. At night, ${nt.txt.toLowerCase()}.`:sent(m.txt)+(m===nt?' tonight.':'.');
-  const r=[];if(dy)r.push(['High',dy.T+'°']);if(nt)r.push(['Low overnight',nt.T+'°']);r.push(...(isT&&cloudNow()!=null?[['Sky at '+clock(sat.t),skyWord(cloudNow())]]:[]),[isT?'Wind forecast':'Wind',`${m.dir||''} ${m.wind}`.trim()],...(isT?offshore(n):[]),[ocean(sel,isT)?.t?'Ocean at '+clock(ocean(sel,isT).t):'Ocean',ocean(sel,isT)&&oceanText(ocean(sel,isT))],['Waves',isT?waveText(n):null],...(isT&&recent(D.wave?.temp,n,3)?[['Water temperature',Math.round(D.wave.temp.v*1.8+32)+'° at '+clock(D.wave.temp.t)]]:[]),['Rip currents',...(rip(sel,isT)||[])],['Chance of rain',(dy&&nt&&isT?Math.max(dy.rain,nt.rain):m.rain)+'%']);
+  const r=[];if(dy)r.push(['High',dy.T+'°']);if(nt)r.push(['Low overnight',nt.T+'°']);r.push(...(isT&&cloudNow()!=null?[['Sky at '+clock(sat.t),skyWord(cloudNow())]]:[]),[isT?'Wind forecast':'Wind',`${m.dir||''} ${m.wind}`.trim()],...(isT?offshore(n):[]),[ocean(sel,isT)?.t?'Ocean at '+clock(ocean(sel,isT).t):'Ocean',ocean(sel,isT)&&oceanText(ocean(sel,isT))],['Waves',isT?waveText(n):null],...(isT&&recent(D.wave?.temp,n,3)?[['Water temperature',Math.round(D.wave.temp.v*1.8+32)+'° at '+clock(D.wave.temp.t)]]:[]),['Rip currents',...(rip(sel,isT)||[])],['Chance of rain',(dy&&nt&&isT?Math.max(dy.rain,nt.rain):m.rain)+'%'],...(isT&&ltgRow(n)?[['Lightning',...ltgRow(n)]]:[]));
   if(isT&&D.obs?.a?.length){const c=D.obs.a[0],o=D.obs.a.find(q=>c.t-q.t>=2.5*H&&c.t-q.t<=5*H),d=o?(c.p-o.p)/100/((c.t-o.t)/H)*3:null,w=d==null?'':d<-3.5?', falling fast':d<-1.5?', falling':d>3.5?', rising fast':d>1.5?', rising':', steady';r.push(['Pressure',(c.p/3386.39).toFixed(2)+' in'+w])}else if(isT&&(D.err.obs||D.obs))r.push(['Pressure','Not available']);
   $('wDl').innerHTML=rows(r)}else if(D.err.fc){$('wBig').textContent='No forecast';$('wTxt').textContent=fail;$('wDl').innerHTML=''}else if(D.fc){$('wBig').textContent='No forecast yet';$('wTxt').textContent='';$('wDl').innerHTML=''}
  drawHours(isT);radar(isT);
@@ -745,6 +795,6 @@ if(S)$('share').hidden=true;
 if(!S){let seen;try{seen=localStorage.getItem('ack')}catch{}const a=$('ack');if(!seen&&a.showModal){a.showModal();$('ackB').onclick=()=>a.close();a.addEventListener('close',()=>{try{localStorage.setItem('ack','1')}catch{}})}}
 const ro=new ResizeObserver(draw);ro.observe(document.body);
 // Load a newer copy of the app when one is online; try each version once so it can never loop
-const VER='6c3a24fd51';async function fresh(){try{const v=(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();if(!/^[0-9a-f]{10}$/.test(v)||v===VER)return;let t;try{t=sessionStorage.getItem('tried');sessionStorage.setItem('tried',v)}catch{return}if(t===v)return;await fetch(location.pathname,{cache:'reload'}).catch(()=>{});location.replace(location.pathname+'?v='+v)}catch{}}
-load();if(!S){fresh();setInterval(()=>document.hidden||fresh(),3e5);document.addEventListener('visibilitychange',()=>document.hidden||fresh());setInterval(()=>{if(!document.hidden)Object.keys(D.err).length?load():render()},6e4);setInterval(()=>document.hidden||load(),9e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(D.at||0)>6e5)load()})}
+const VER='268442b406';async function fresh(){try{const v=(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();if(!/^[0-9a-f]{10}$/.test(v)||v===VER)return;let t;try{t=sessionStorage.getItem('tried');sessionStorage.setItem('tried',v)}catch{return}if(t===v)return;await fetch(location.pathname,{cache:'reload'}).catch(()=>{});location.replace(location.pathname+'?v='+v)}catch{}}
+load();lightning();if(!S){fresh();const watch=()=>{if(document.hidden)return;lightning();warnings().then(v=>{D.alerts=v;delete D.err.alerts},()=>{D.err.alerts=1}).then(render)};setInterval(watch,6e4);document.addEventListener('visibilitychange',watch);setInterval(()=>document.hidden||fresh(),3e5);document.addEventListener('visibilitychange',()=>document.hidden||fresh());setInterval(()=>{if(!document.hidden)Object.keys(D.err).length?load():render()},6e4);setInterval(()=>document.hidden||load(),9e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(D.at||0)>6e5)load()})}
 }</script></body></html>
