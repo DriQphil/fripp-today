@@ -486,7 +486,7 @@ const recent=(o,n,h)=>o&&n-o.t<h*H&&o.t-n<H/2?o:null;
 function measured(n){const g=D.gauge,last=recent(g?.at(-1),n,2);if(!last||!D.bft)return null;const o={last,say:''},hi=D.bft.filter(e=>e.k==='H'&&last.t-e.t>H*.75).at(-1);
  if(hi&&n-hi.t<13*H){const w=g.filter(r=>r.t>hi.t-H&&r.t<hi.t+1.75*H);if(w.length>=10){const pk=w.reduce((a,b)=>b.v>a.v?b:a);if(pk.t<last.t-H/5)o.hi={v:pk.v,d:pk.v-hi.v}}}
  const big=d=>`about ${Math.max(1,Math.round(Math.abs(d)*2)/2)} ft ${d>0?'higher':'lower'} than predicted`,hr=g.filter(r=>r.t>last.t-H).map(r=>r.v-level(r.t,D.bft)),av=hr.reduce((a,b)=>a+b,0)/hr.length;
- if(hr.length>=5&&Math.abs(av)>=1.25)o.say=` In Beaufort the water is ${big(av)} right now.`;else if(o.hi&&Math.abs(o.hi.d)>=.75)o.say=` In Beaufort the last high tide was ${big(o.hi.d)}.`;return o}
+ if(o.hi&&Math.abs(o.hi.d)>=.75)o.say=` In Beaufort the last high tide was ${big(o.hi.d)}.`;return o}
 // Predicted current in the Coosaw River just off Sams Point: the strongest moments and the turns between them. Flood runs upriver, ebb runs toward the sound
 const currents=async(from,to)=>{const j=await get(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=currents_predictions&application=FrippToday&begin_date=${from.replace(/-/g,'')}&end_date=${to.replace(/-/g,'')}&station=ACT7161&time_zone=gmt&units=english&interval=MAX_SLACK&format=json`);
  const a=(j.current_predictions?.cp||[]).map(p=>({t:Date.parse(p.Time.replace(' ','T')+'Z'),v:+p.Velocity_Major,k:p.Type})).filter(p=>p.t&&isFinite(p.v));if(!a.length)throw Error('no currents');return a};
@@ -754,6 +754,6 @@ if(S)$('share').hidden=true;
 if(!S){let seen;try{seen=localStorage.getItem('ackC')}catch{}const a=$('ack');if(!seen&&a.showModal){a.showModal();$('ackB').onclick=()=>a.close();a.addEventListener('close',()=>{try{localStorage.setItem('ackC','1')}catch{}})}}
 const ro=new ResizeObserver(draw);ro.observe(document.body);
 // Load a newer copy of the app when one is online; try each version once so it can never loop
-const VER='5675bd1085';async function fresh(){try{const v=(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();if(!/^[0-9a-f]{10}$/.test(v)||v===VER)return;let t;try{t=sessionStorage.getItem('tried');sessionStorage.setItem('tried',v)}catch{return}if(t===v)return;await fetch(location.pathname,{cache:'reload'}).catch(()=>{});location.replace(location.pathname+'?v='+v)}catch{}}
+const VER='c4807416c9';async function fresh(){try{const v=(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();if(!/^[0-9a-f]{10}$/.test(v)||v===VER)return;let t;try{t=sessionStorage.getItem('tried');sessionStorage.setItem('tried',v)}catch{return}if(t===v)return;await fetch(location.pathname,{cache:'reload'}).catch(()=>{});location.replace(location.pathname+'?v='+v)}catch{}}
 load();if(!S){fresh();setInterval(()=>document.hidden||fresh(),3e5);document.addEventListener('visibilitychange',()=>document.hidden||fresh());setInterval(()=>{if(!document.hidden)Object.keys(D.err).length?load():render()},6e4);setInterval(()=>document.hidden||load(),9e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(D.at||0)>6e5)load()})}
 }</script></body></html>
