@@ -1,0 +1,7 @@
+<!DOCTYPE html><meta charset=utf-8><title>wind</title><pre id=o style="white-space:pre-wrap;font-size:11px"></pre><script>
+const L=s=>o.textContent+=s+'\n',W='https://api.weather.gov/',J=u=>fetch(u).then(r=>r.json());(async()=>{
+for(const[n,g,la,lo]of[['Fripp','69,54',32.317,-80.482],['Coosaw','63,61',32.496,-80.6]]){const j=await J(W+`gridpoints/CHS/${g}/stations?limit=60`);const a=j.features.map(f=>({id:f.properties.stationIdentifier,n:f.properties.name,d:Math.hypot((f.geometry.coordinates[1]-la)*69,(f.geometry.coordinates[0]-lo)*58.3)})).sort((x,y)=>x.d-y.d).slice(0,28);L(n+' '+j.features.length);
+await Promise.all(a.map(async s=>{try{const p=(await J(W+`stations/${s.id}/observations?limit=6`)).features.map(f=>f.properties);const mph=v=>v?.value==null?'-':Math.round(v.value/1.609);s.t=p.map(q=>q.timestamp.slice(11,16)+' '+mph(q.windSpeed)+'/'+mph(q.windGust)+'@'+(q.windDirection?.value??'-')+(q.textDescription?' '+q.textDescription:'')).join(' | ')}catch(e){s.t='err'}}));a.forEach(s=>L(s.id+' '+s.d.toFixed(1)+'mi '+s.n+' :: '+s.t))}
+L('now '+new Date().toISOString());
+try{const j=await J('https://erddap.secoora.org/erddap/tabledap/allDatasets.json?datasetID,title,minLongitude,minLatitude,maxTime&minLatitude%3E=32.1&maxLatitude%3C=32.8&minLongitude%3E=-81&maxLongitude%3C=-80.1&maxTime%3E='+new Date(Date.now()-864e5).toISOString().slice(0,19)+'Z');L('SECOORA');j.table.rows.forEach(r=>L(r.join(' ')))}catch(e){L('secoora '+e)}
+L('DONE')})().catch(e=>L('ERR '+e+' DONE'))</script>
