@@ -1,0 +1,8 @@
+<!DOCTYPE html><meta charset=utf-8><title>check</title><link rel=stylesheet href=maplibre-gl.css><script src=maplibre-gl.js></script><div id=m style="width:450px;height:300px"></div><pre id=o style="white-space:pre-wrap;font-size:12px"></pre><script>
+const t0=performance.now(),o=document.getElementById('o'),L=s=>o.textContent+=Math.round(performance.now()-t0)+' '+s+'\n',n={};
+addEventListener('error',e=>L('winerr '+e.message));
+(async()=>{for(const u of['https://tiles.openfreemap.org/styles/positron','https://tiles.openfreemap.org/planet','https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/0-255.pbf','https://tiles.openfreemap.org/sprites/ofm_f384/ofm.json'])try{const r=await fetch(u),b=await r.text();L('fetch '+r.status+' '+b.length+' '+u+(u.endsWith('planet')?' '+b.slice(0,300):''))}catch(e){L('fetch fail '+u+' '+e)}
+try{const m=new maplibregl.Map({container:'m',style:'https://tiles.openfreemap.org/styles/positron',center:[-80.474,32.322],zoom:6.6});
+m.on('error',e=>L('maperr '+(e.sourceId||'')+' '+(e.error&&e.error.message)));for(const k of['styledata','sourcedata','load','idle','render'])m.on(k,e=>{n[k]=(n[k]||0)+1;if(n[k]===1||k==='load')L(k)});
+setTimeout(()=>{L('counts '+JSON.stringify(n)+' loaded '+m.loaded()+' style '+m.isStyleLoaded()+' tiles '+m.areTilesLoaded()+' webgl '+m.painter.context.gl.getParameter(7937));L('DONE')},20000)}catch(e){L('throw '+e.message);L('DONE')}})()
+</script>
