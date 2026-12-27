@@ -34,14 +34,15 @@ button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px soli
 <div id="alerts"></div>
 <div class="head"><span class="king" id="king" hidden>King tide</span><h1 id="h1">Checking the tide…</h1><p id="sub" class="soft"></p></div></header>
 <style>
-#scene{display:block;width:100%;height:340px;background:var(--sea)}#scene text{font-family:Figtree,system-ui,sans-serif;font-size:14px;fill:#fff}#scene .h{font-weight:600;font-size:15px}
+#scene{display:block;width:100%;height:250px;background:var(--sea)}#chart{display:block;width:100%;height:216px;margin:4px 0 14px;font:14px Figtree,system-ui,sans-serif}#chart text{fill:var(--ink)}#chart .s{fill:var(--soft);font-size:13px}#chart .h{font-weight:600}#scene text{font-family:Figtree,system-ui,sans-serif;font-size:14px;fill:#fff}#scene .h{font-weight:600;font-size:15px}
 #days{display:flex;overflow-x:auto;gap:4px;max-width:1000px;margin:auto;padding:10px 14px;scrollbar-width:none}
 #days button{flex:1 0 62px;min-height:56px;border:0;border-radius:12px;background:none;line-height:1.25;padding:6px 4px;font-size:15px}#days small{display:block;font-size:14px;color:var(--soft)}
 #days button[aria-pressed=true]{background:var(--sea);color:#fff}#days button[aria-pressed=true] small{color:#cfe8ec}
 #days i{display:block;width:22px;height:4px;border-radius:9px;margin:3px auto 0}#days .k i{background:var(--coral)}
 </style>
-<svg id="scene" role="img" aria-label="Tide curve for the day"></svg>
+<svg id="scene" role="img"></svg>
 <nav id="days" aria-label="Choose a day"></nav>
+<div class="wrap"><svg id="chart" role="img" aria-label="Tide chart for the hours ahead"></svg></div>
 <style>
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));column-gap:44px;padding-bottom:22px}
 #look{margin-top:14px}#look div{background:var(--sea);color:#fff;border-radius:12px;padding:11px 14px 12px;margin-top:8px}#look small{display:block;font-size:14px;color:#cfe8ec}#look b{font:600 20px/1.2 Gabarito,sans-serif}#look p{margin-top:3px}
@@ -58,7 +59,7 @@ footer{background:var(--sea);color:#fff;padding-block:18px 30px;font-size:15px}f
 <footer><div class="wrap"><details><summary>Where these numbers come from</summary>
 <p>High and low tides are NOAA predictions for Fripps Inlet, in feet above average low water. The curve between them is an estimate. Wind and storms can push the real water higher or lower.</p>
 <p>A day is flagged as a king tide when NOAA predicts 6.6 feet or more at Charleston Harbor, the level South Carolina uses for its king tide notices.</p>
-<p>Today’s picture shows this minute: the sun or moon where it is on its way from rising, at the left, to setting, at the right, and the clouds and rain last reported at Hilton Head airport, or at the Beaufort air station when Hilton Head is quiet. The boat rides the tide as it is now, with the coming tides to its right. Pictures of later days show the whole day, using the forecast, with daylight drawn wider than night and rain drawn when its chance is 40% or more.</p>
+<p>Today’s picture shows this minute: the sun or moon where it is on its way from rising, at the left, to setting, at the right, and the clouds and rain last reported at Hilton Head airport, or at the Beaufort air station when Hilton Head is quiet. The water in the picture sits a little higher or lower with the tide. In the tide chart, night is shaded and the red line is now.</p>
 <p>Forecasts, cloud cover and warnings come from the National Weather Service. The offshore reading is the last air temperature and wind measured at the Fripp Nearshore buoy, about five miles out. It is often windier there than on the beach. Pressure is read at the same buoy, or at the Beaufort air station when the buoy is quiet.</p>
 <p>The star rating weighs forecast cloud cover against moonlight, counting only the hours of full darkness. Sun and moon times are calculated for the island.</p>
 <p>The things to look for are worked out for the island each night: planets, moon pairings, eclipses, meteor showers and bright stars. They use Astronomy Engine by Don Cross.</p>
@@ -463,17 +464,10 @@ function stars(k){const u=sun(k),il=SunCalc.getMoonIllumination(new Date(u.dark)
 function sky(t){if(t<now()&&D.past?.length){const o=D.past.reduce((a,q)=>Math.abs(q.t-t)<Math.abs(a.t-t)?q:a);if(Math.abs(o.t-t)<1.6*H)return{c:o.c,rain:o.rain,storm:o.storm}}
  const c=at(D.grid?.sky,t);if(c==null)return null;const p=at(D.grid.pop,t)||0;const rain=p>=40,storm=p>=25&&at(D.grid.wx,t)==='storm';return{c:rain||storm?Math.max(c,70):c,rain:rain||storm,storm}}
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(p,q,k)=>p.map((v,i)=>v+(q[i]-v)*k),css=c=>`rgb(${c.map(Math.round)})`;
-// Daylight hours get more width than night hours
-function axis(a,b,u,w){const f=(u.set-u.rise)/(b-a),share=.3+.7*f,wn=f*(1-share)/(share*(1-f)),N=288,st=(b-a)/N,C=[0],sg=z=>1/(1+Math.exp(-z/(H*.22)));
- for(let i=0;i<N;i++){const t=a+(i+.5)*st;C.push(C[i]+wn+(1-wn)*sg(t-u.rise)*sg(u.set-t))}
- const T=C[N];return{x:t=>{const q=Math.max(0,Math.min(N,(t-a)/st)),i=Math.min(N-1,Math.floor(q));return(C[i]+(C[i+1]-C[i])*(q-i))/T*w},t:X=>{const v=X/w*T;let i=0;while(i<N-1&&C[i+1]<v)i++;return a+(i+(v-C[i])/(C[i+1]-C[i]))*st}}}
 const cloud=(X,Y,k,f)=>`<path transform="translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${k.toFixed(2)})" d="M-27 12a10 10 0 0 1 1-20 15 15 0 0 1 28-6 12 12 0 0 1 19 9 9 9 0 0 1 5 17z" fill="${f}"/>`;
 
 // The moon as it looks tonight: right side lit while it grows, left side while it shrinks
 const moon=(X,Y,R,p,back='#3a4668')=>{const g=p<=.5,q=g?p:1-p,rx=(Math.abs(Math.cos(2*Math.PI*q))*R).toFixed(2);return`<g transform="translate(${X.toFixed(1)} ${Y.toFixed(1)})${g?'':' scale(-1 1)'}"><circle r="${R}" fill="${back}"/><path d="M0 ${-R}A${R} ${R} 0 0 1 0 ${R}A${rx} ${R} 0 0 ${q<.25?0:1} 0 ${-R}Z" fill="#fbf3d5"/></g>`};
-// Middle of the longest stretch between two times when the moon is up, if it is up for an hour or more
-const upMid=(f,t)=>{let best=null,st=null;for(let q=f;q<=t+6e5;q+=6e5){const o=q<=t&&moonUp(q)>0;if(o&&st===null)st=q;if(!o&&st!==null){if(q-st>=H&&(!best||q-st>best[1]-best[0]))best=[st,q];st=null}}return best&&(best[0]+best[1])/2};
-
 /* ---- something to look for ---- */
 const DIR=['north','northeast','east','southeast','south','southwest','west','northwest'],dir=z=>DIR[Math.round(z/45)%8];
 const PL={Venus:'It is the brightest thing in the night sky after the moon.',Jupiter:'A bright, steady white light. Binoculars can show its moons as tiny dots beside it.',Mars:'A steady dot with an orange tint.',Saturn:'A steady, pale yellow light. A small telescope shows the rings.',Mercury:'Hard to catch, because it never strays far from the sun.'};
@@ -524,46 +518,30 @@ function drawNow(el,w,h){const n=now(),deg=SunCalc.getPosition(new Date(n),LAT,L
  const g=(id,p,q)=>`<linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${css(p)}"/><stop offset="1" stop-color="${css(q)}"/></linearGradient>`;
  let s=`<defs>${g('sky',C[0],C[1])}${g('sea',C[2],C[3])}</defs><rect width="${w}" height="275" fill="url(#sky)"/>`,r=7;const rnd=()=>(r=r*16807%2147483647)/2147483647;
  const dark=Math.max(0,Math.min(1,(-6-deg)/8));if(dark)for(let i=0;i<w/3.2;i++){const X=rnd()*w,Y=8+rnd()*200,R=.5+rnd();if(rnd()>k.c/100)s+=`<circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${R.toFixed(1)}" fill="#fff" opacity="${(.85*dark).toFixed(2)}"/>`}
- const place=o=>[34+o.f*(w-68),178-Math.sin(o.alt)*104],dim=k.c>85?.4:k.c>60?.7:1;
+ const place=o=>[34+o.f*(w-68),176-Math.sin(o.alt)*102],dim=k.c>85?.4:k.c>60?.7:1;
  const mo=arc(SunCalc.getMoonPosition,n),mp=SunCalc.getMoonIllumination(new Date(n)).phase;if(mo&&mp>.03&&mp<.97){const[X,Y]=place(mo);s+=day?`<g opacity="${.6*dim}">${moon(X,Y,15,mp,'none')}</g>`:`<circle cx="${X}" cy="${Y}" r="27" fill="#fbf3d5" opacity="${.13*dim}"/><g opacity="${dim}">${moon(X,Y,18,mp)}</g>`}
  const so=arc(SunCalc.getPosition,n);if(so){const[X,Y]=place(so),low=deg<6,f=low?'#ffb03a':'#ffd045';if(k.c<30&&!low)for(let i=0;i<12;i++){const q=i*Math.PI/6;s+=`<path d="M${(X+Math.cos(q)*26).toFixed(1)} ${(Y+Math.sin(q)*26).toFixed(1)}L${(X+Math.cos(q)*34).toFixed(1)} ${(Y+Math.sin(q)*34).toFixed(1)}" stroke="#ffc93c" stroke-width="3" stroke-linecap="round"/>`}
   s+=`<circle cx="${X}" cy="${Y}" r="29" fill="${f}" opacity="${.3*dim}"/><circle cx="${X}" cy="${Y}" r="20" fill="${f}" opacity="${dim}"/>`}
  const nC=k.c<12?0:Math.max(1,Math.round(k.c/100*w/46)),tone=mix(rgb('#4a587f'),mix([255,255,255],rgb(k.rain?'#61727d':'#c3ced4'),k.rain?.9:(k.c/100)**2),light);
  for(let i=0;i<nC;i++){const X=(i+.25+rnd()*.5)*w/nC,Y=66+rnd()*62;if(k.rain)for(let q=-1;q<=1;q++)for(const e of[0,34])s+=`<path d="M${(X+q*14-e*.3).toFixed(1)} ${(Y+20+(q&1)*6+e).toFixed(1)}l-5 15" stroke="${light>.5?'#2f6f93':'#8fb6d6'}" stroke-width="2.4" stroke-linecap="round"/>`;
   if(k.storm&&i%2===0)s+=`<path d="M${(X+3).toFixed(1)} ${(Y+10).toFixed(1)}l-8 15h7l-4 13 13-18h-7l5-10z" fill="#ffd045"/>`;s+=cloud(X,Y,.7+k.c/100*.5,css(tone))}
- const bx=w*.29,ph=w/13.5,x=t=>bx+(t-n)/H*ph,T=X=>n+(X-bx)/ph*H,y=v=>184+(8.4-v)*7.6,pill=(X,Y,t,W)=>`<rect x="${X-W/2}" y="${Y}" width="${W}" height="25" rx="12.5" fill="#0a313b"/><text x="${X}" y="${Y+17}" text-anchor="middle">${t}</text>`;
- if(D.fripp?.length&&level(n)!=null){let p='';for(let i=0;i<=120;i++){const v=level(T(w*i/120));if(v!=null)p+=(p?'L':'M')+(w*i/120).toFixed(1)+' '+y(v).toFixed(1)}
-  s+=`<path d="${p}L${w} ${h}L0 ${h}Z" fill="url(#sea)"/><path d="${p}" fill="none" stroke="#fff" stroke-width="2.5"/>`;
-  for(const e of D.fripp){const X=x(e.t);if(X<0||X>w)continue;const L=Math.max(34,Math.min(w-34,X)),Y=Math.max(...[-28,-14,0,14,28].map(d=>y(level(T(L+d))??9)-(e.k==='H'?8:0)),y(e.v)),past=e.t<n;s+=`<circle cx="${X}" cy="${y(e.v)}" r="4.5" fill="#fff"/><g text-anchor="middle"${past?' opacity=".72"':''}><text class="h" x="${L}" y="${Y+30}">${e.k==='H'?'High':'Low'}</text><text x="${L}" y="${Y+48}">${clock(e.t)}</text><text x="${L}" y="${Y+66}">${ft(e.v)}</text></g>`}
-  const Y=y(level(n)),hit=[mo&&place(mo),so&&place(so)].some(q=>q&&Math.abs(q[0]-bx)<56&&Math.abs(q[1]-Y+64)<46);s+=`<g transform="translate(${bx} ${Y+1})"><path d="M-17 -8H17L11 4H-11Z" fill="#c8402a"/><path d="M-1 -11V-46L-17 -13Z" fill="#fff"/><path d="M2 -11V-40L14 -13Z" fill="#ffe3b0"/></g>`+(hit?pill(bx+46,Y-46,'Now',48):pill(bx,Y-76,'Now',48))}
- else s+=`<rect y="215" width="${w}" height="125" fill="url(#sea)"/>`;
+ const lv=D.fripp?.length?level(n):null,Y=lv==null?205:206-(Math.max(-2,Math.min(9,lv))-3.5)*2.6,bx=w*.62,wave=(yy,amp,L,sh)=>{let p=`M0 ${yy}`;for(let X=0;X<=w+6;X+=6)p+=`L${X} ${(yy+Math.sin((X+sh)/L)*amp).toFixed(1)}`;return p+`L${w} ${h}L0 ${h}Z`},pill=(X,Y,t,W)=>`<rect x="${X-W/2}" y="${Y}" width="${W}" height="25" rx="12.5" fill="#0a313b"/><text x="${X}" y="${Y+17}" text-anchor="middle">${t}</text>`;
+ s+=`<path d="${wave(Y,1.6,17,0)}" fill="url(#sea)"/><g transform="translate(${bx} ${Y+3})"><path d="M-22 -9H22L15 6H-15Z" fill="#c8402a"/><path d="M-1 -12V-58L-22 -15Z" fill="#fff"/><path d="M3 -12V-50L19 -15Z" fill="#ffe3b0"/></g><path d="${wave(Y+7,2,23,40)}" fill="${css(C[2])}" opacity=".9"/><path d="${wave(Y+22,2,31,90)}" fill="${css(C[3])}" opacity=".55"/>`;
  // the sunrise or sunset just gone, and the one coming
  const u=sun(key(n)),ev=n<u.rise?[['Sunset',sun(addDay(key(n),-1)).set],['Sunrise',u.rise]]:n<u.set?[['Sunrise',u.rise],['Sunset',u.set]]:[['Sunset',u.set],['Sunrise',sun(addDay(key(n),1)).rise]];
  ev.forEach(([l,t],i)=>s+=pill(i?w-72:72,9,l+' '+clock(t).replace(/ [ap]m/,''),116));
  el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.setAttribute('aria-label','The sky and tide right now');el.innerHTML=s}
-function draw(){const el=$('scene'),w=el.clientWidth;if(!w||!sel)return;if(sel===key(now()))return drawNow(el,w,340);el.setAttribute('aria-label','Tide curve for the day');const h=340,a=mid(sel),b=mid(addDay(sel,1)),u=sun(sel),ax=axis(a,b,u,w),x=ax.x,y=v=>122+(8.4-v)/10*100;
- const key0=[[a-H,'#0c1f45'],[u.dawn,'#0c1f45'],[u.rise-H*.4,'#6c5b92'],[u.rise,'#ffab85'],[u.rise+H,'#a9dcec'],[u.set-H,'#a9dcec'],[u.set,'#ff9d78'],[u.set+H*.4,'#6c5b92'],[u.dark,'#0c1f45'],[b+H,'#0c1f45']],lit=t=>t>u.rise-H*.4&&t<u.set+H*.4;
- const col=t=>{const n=key0.findIndex(q=>q[0]>=t),p=key0[n-1],q=key0[n],ks=[-1,-.5,0,.5,1].map(z=>sky(t+z*H)).filter(Boolean),av=f=>ks.reduce((z,k)=>z+f(k),0)/ks.length;let c=mix(rgb(p[1]),rgb(q[1]),(t-p[0])/(q[0]-p[0]));if(ks.length)c=mix(c,lit(t)?mix(rgb('#a3b2ba'),rgb('#74858f'),av(k=>+k.rain)):rgb('#27324c'),(av(k=>k.c)/100)**1.5*.85);return css(c)};
- let s=`<defs><linearGradient id="sky">${[...Array(73)].map((_,i)=>{const X=w*i/72;return`<stop offset="${(i/72*100).toFixed(2)}%" stop-color="${col(Math.min(b-1,Math.max(a,ax.t(X))))}"/>`}).join('')}</linearGradient><linearGradient id="sea" x2="0" y2="1"><stop stop-color="#127386"/><stop offset=".55" stop-color="#0b4f5c"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#sky)"/>`;
- let r=7;const rnd=()=>(r=r*16807%2147483647)/2147483647;
- for(let i=0;i<w/5;i++){const X=rnd()*w,Y=38+rnd()*150,t=ax.t(X),R=.5+rnd()*1,cv=(sky(t)?.c||0)/100;if((t<u.dawn||t>u.dark)&&rnd()>cv)s+=`<circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${R.toFixed(1)}" fill="#fff" opacity=".85"/>`}
- const noon=(u.rise+u.set)/2,sx=x(noon),ns=[-1,0,1].map(q=>sky(noon+q*H)).filter(Boolean),nc=ns.length?ns.reduce((q,k)=>q+k.c,0)/ns.length:0,dim=nc>85?.35:nc>60?.7:1;
- if(nc<30)for(let i=0;i<12;i++){const g=i*Math.PI/6;s+=`<path d="M${(sx+Math.cos(g)*24).toFixed(1)} ${(74+Math.sin(g)*24).toFixed(1)}L${(sx+Math.cos(g)*32).toFixed(1)} ${(74+Math.sin(g)*32).toFixed(1)}" stroke="#ffc93c" stroke-width="3" stroke-linecap="round"/>`}
- s+=`<circle cx="${sx}" cy="74" r="26" fill="#ffd45e" opacity="${.3*dim}"/><circle cx="${sx}" cy="74" r="18" fill="#ffd045" opacity="${dim}"/>`;
- const mt=upMid(u.set+H*.5,b)??upMid(a,u.rise-H*.5);if(mt){const mp=SunCalc.getMoonIllumination(new Date(mt)).phase,mx=Math.max(20,Math.min(w-20,x(mt)));if(mp>.03&&mp<.97)s+=`<circle cx="${mx}" cy="62" r="20" fill="#fbf3d5" opacity=".13"/>`+moon(mx,62,13,mp)}
- const nC=Math.round(w/42);for(let i=0;i<nC;i++){const X=(i+.5)*w/nC,t=ax.t(X),k=sky(t),j1=rnd();if(!k||k.c<25||(k.c<45?i%3!==1:k.c<65&&i%2))continue;const Y=70+j1*20,z=.5+k.c/100*.55,day=lit(t);
-  if(k.rain)for(let q=-1;q<=1;q++)s+=`<path d="M${(X+q*13).toFixed(1)} ${(Y+18+(q&1)*5).toFixed(1)}l-5 15" stroke="${day?'#2f6f93':'#8fb6d6'}" stroke-width="2.4" stroke-linecap="round"/>`;
-  if(k.storm)s+=`<path d="M${(X+3).toFixed(1)} ${(Y+10).toFixed(1)}l-8 15h7l-4 13 13-18h-7l5-10z" fill="#ffd045"/>`;
-  s+=cloud(X,Y,z,day?css(mix([255,255,255],rgb(k.rain?'#61727d':'#c3ced4'),k.rain?.9:(k.c/100)**2)):'#53628a')}
- if(D.fripp?.length){let p='';for(let i=0;i<=120;i++){const t=a+(b-a)*i/120,v=level(t);if(v!=null)p+=(p?'L':'M')+x(t).toFixed(1)+' '+y(v).toFixed(1)}
-  if(p){s+=`<path d="${p}L${w} ${h}L0 ${h}Z" fill="url(#sea)"/><path d="${p}" fill="none" stroke="#fff" stroke-width="2.5"/>`;
-  const E=D.fripp.filter(e=>e.t>=a&&e.t<b),Ls=E.map(e=>x(e.t)),gap=62;for(let i=0;i<Ls.length;i++)Ls[i]=Math.max(i?Ls[i-1]+gap:34,Ls[i]);for(let i=Ls.length-1;i>=0;i--)Ls[i]=Math.min(i<Ls.length-1?Ls[i+1]-gap:w-34,Ls[i]);
-  for(const[i,e]of E.entries()){const X=x(e.t),Y0=y(e.v),L=Ls[i],Y=Math.max(Y0,...[-28,-14,14,28].map(d=>y(level(ax.t(Math.max(0,Math.min(w,L+d))))??9)-(e.k==='H'?8:99)));s+=`<circle cx="${X}" cy="${Y0}" r="4.5" fill="#fff"/><g text-anchor="middle"><text class="h" x="${L}" y="${Y+30}">${e.k==='H'?'High':'Low'}</text><text x="${L}" y="${Y+48}">${clock(e.t)}</text><text x="${L}" y="${Y+66}">${ft(e.v)}</text></g>`}
-  const n=now();if(n>=a&&n<b){const X=Math.max(16,Math.min(w-16,x(n))),Y=y(level(ax.t(X)));s+=`<g transform="translate(${X} ${Y})"><path d="M-14 -7H14L9 3H-9Z" fill="#c8402a"/><path d="M-1 -9V-38L-14 -11Z" fill="#fff"/><path d="M2 -9V-33L12 -11Z" fill="#ffe3b0"/><title>Now</title></g>`}}}
- else s+=`<rect y="190" width="${w}" height="150" fill="url(#sea)"/>`;
- const pill=(t,l)=>{const X=Math.max(62,Math.min(w-62,x(t)));s+=`<rect x="${X-58}" y="9" width="116" height="25" rx="12.5" fill="#0a313b"/><text x="${X}" y="26" text-anchor="middle">${l} ${clock(t).replace(/ [ap]m/,'')}</text>`};pill(u.rise,'Sunrise');pill(u.set,'Sunset');
- for(const[q,l]of[[6,'6 am'],[9,'9'],[12,'Noon'],[15,'3'],[18,'6 pm']])s+=`<text x="${x(a+q*H)}" y="329" text-anchor="middle" style="font-size:13px;fill:#cfe8ec">${l}</text>`;
+// The tide chart: night shaded, sunrise and sunset marked, a line at this minute
+function drawChart(isT){const el=$('chart'),w=el.clientWidth,h=216;if(!w||!D.fripp?.length){el.innerHTML='';return}const n=now(),a=isT?n-4*H:mid(sel),b=isT?n+20*H:mid(addDay(sel,1)),x=t=>(t-a)/(b-a)*w,y=v=>76+(8-v)*7.4,cl=X=>Math.max(34,Math.min(w-34,X));let s='',p='';
+ s+=`<clipPath id="cp"><rect y="24" width="${w}" height="168" rx="10"/></clipPath><rect y="24" width="${w}" height="168" rx="10" fill="light-dark(#e3f3f8,#1d5563)"/>`;let k=key(a-24*H);const sunT=[];for(let i=0;i<4;i++,k=addDay(k,1)){const u=sun(k),v=sun(addDay(k,1)),f=Math.max(0,x(u.set)),g=Math.min(w,x(v.rise));if(g>f&&f<w)s+=`<path d="M${f} 24H${g}V192H${f}Z" clip-path="url(#cp)" fill="light-dark(#c3d0e0,#0b2440)"/>`;sunT.push(['Sunrise',u.rise],['Sunset',u.set])}
+ for(const[l,t]of sunT)if(t>a&&t<b)s+=`<text class="s" x="${Math.max(48,Math.min(w-48,x(t)))}" y="16" text-anchor="middle">${l} ${clock(t).replace(/ [ap]m/,'')}</text>`;
+ for(let i=0;i<=120;i++){const v=level(a+(b-a)*i/120);if(v!=null)p+=(p?'L':'M')+(w*i/120).toFixed(1)+' '+y(v).toFixed(1)}
+ s+=`<path d="${p}L${w} 192L0 192Z" clip-path="url(#cp)" fill="light-dark(#127386,#2b93a6)" opacity=".28"/><path d="${p}" fill="none" stroke="light-dark(#0b5f70,#7fd3e2)" stroke-width="3"/>`;
+ for(const e of D.fripp){if(e.t<a||e.t>b)continue;const X=x(e.t),Y=y(e.v),hi=e.k==='H',nx=x(n),near=isT&&Math.abs(X-nx)<42,lx=near?(X<nx?nx-9:nx+11):cl(X);s+=`<circle cx="${X}" cy="${Y}" r="4" fill="light-dark(#0b5f70,#7fd3e2)"/><g${isT&&X<nx?' display="none"':''} text-anchor="${near?(X<nx?'end':'start'):'middle'}"><text class="h" x="${lx}" y="${hi?Y-26:Y+21}">${clock(e.t)}</text><text x="${lx}" y="${hi?Y-10:Y+37}">${ft(e.v)}</text></g>`}
+ if(isT){const X=x(n),Y=y(level(n));s+=`<path d="M${X} 24V192" stroke="var(--coral)" stroke-width="2"/><circle cx="${X}" cy="${Y}" r="7" fill="var(--coral)" stroke="var(--bg)" stroke-width="2"/><text class="h" x="${X}" y="210" text-anchor="middle" style="fill:var(--coral)">Now</text>`}
+ for(let t=mid(key(a));t<b;t+=H){if(!/^(6|12):00/.test(clock(t))||x(t)<24||x(t)>w-24||(isT&&Math.abs(x(t)-x(n))<48))continue;s+=`<text class="s" x="${x(t)}" y="210" text-anchor="middle">${clock(t).replace(':00','').replace(/^12 am/,'Midnight').replace(/^12 pm/,'Noon')}</text>`}
  el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.innerHTML=s}
+function draw(){const el=$('scene'),w=document.body.clientWidth;if(!w||!sel)return;const tdy=sel===key(now());el.style.display=tdy?'':'none';drawChart(tdy);if(tdy)drawNow(el,w,250)}
 const rows=a=>a.filter(x=>x[1]!=null&&x[1]!=='').map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
 // Last wind and air temperature measured at the buoy, unless it is more than three hours old
 const offshore=n=>{const o=D.obs?.sea;if(!o||n-o.t>3*H)return[];const mph=v=>Math.round(v/1.609),w=o.w==null?'':mph(o.w)<1?'calm':`${o.d==null?'wind':['N','NE','E','SE','S','SW','W','NW'][Math.round(o.d/45)%8]} ${mph(o.w)} mph${o.g!=null&&mph(o.g)>mph(o.w)?', gusts '+mph(o.g):''}`;return[['Offshore at '+clock(o.t),[o.T!=null?Math.round(o.T*1.8+32)+'°':'',w].filter(Boolean).join(', ')]]};
@@ -604,8 +582,8 @@ function render(){const n=now(),today=key(n);if(!sel||sel<today)sel=today;const 
 $('days').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k){sel=k;render()}};
 $('share').onclick=async()=>{const u=location.origin+location.pathname;try{if(navigator.share&&!S)await navigator.share({title:'Fripp Today',url:u});else{await navigator.clipboard.writeText(u);$('share').textContent='Link copied';setTimeout(()=>$('share').textContent='Share',2e3)}}catch{}};
 if(S)$('share').hidden=true;
-const ro=new ResizeObserver(draw);ro.observe($('scene'));
+const ro=new ResizeObserver(draw);ro.observe(document.body);
 // Load a newer copy of the app when one is online; try each version once so it can never loop
-const VER='7fca8aaf0d';async function fresh(){try{const v=(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();if(!/^[0-9a-f]{10}$/.test(v)||v===VER)return;let t;try{t=sessionStorage.getItem('tried');sessionStorage.setItem('tried',v)}catch{return}if(t===v)return;await fetch(location.pathname,{cache:'reload'}).catch(()=>{});location.replace(location.pathname+'?v='+v)}catch{}}
+const VER='311d91851d';async function fresh(){try{const v=(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();if(!/^[0-9a-f]{10}$/.test(v)||v===VER)return;let t;try{t=sessionStorage.getItem('tried');sessionStorage.setItem('tried',v)}catch{return}if(t===v)return;await fetch(location.pathname,{cache:'reload'}).catch(()=>{});location.replace(location.pathname+'?v='+v)}catch{}}
 load();if(!S){fresh();setInterval(()=>document.hidden||fresh(),3e5);document.addEventListener('visibilitychange',()=>document.hidden||fresh());setInterval(()=>{if(!document.hidden)Object.keys(D.err).length?load():render()},6e4);setInterval(()=>document.hidden||load(),9e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(D.at||0)>6e5)load()})}
 }</script></body></html>
