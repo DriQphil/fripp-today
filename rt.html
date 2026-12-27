@@ -1,0 +1,29 @@
+<!doctype html><meta charset=utf-8><title>rt</title><pre id=o>running</pre><script>
+const O=[],p=(...a)=>O.push(a.join(' ')),E='https://erddap.secoora.org/erddap/tabledap/41067-frp2wave-4-nm-southeast-of.json?',H='sea_surface_wave_significant_height',T='sea_surface_wave_period_at_variance_spectral_density_maximum',A='sea_surface_wave_from_direction_at_variance_spectral_density_maximum';
+const med=a=>{a=[...a].sort((x,y)=>x-y);return a[a.length>>1]},q=(a,f)=>{a=[...a].sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.floor(a.length*f))]};
+const MO='JanFebMarAprMayJunJulAugSepOctNovDec',WD=['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'],R={low:0,moderate:1,high:2};
+(async()=>{try{
+ const risk={};let np=0,bad=0;
+ for(const y of[2023,2024,2025,2026])for(let m=3;m<=11;m++){const z=n=>String(n).padStart(2,'0');let t;try{t=await(await fetch(`https://mesonet.agron.iastate.edu/cgi-bin/afos/retrieve.py?pil=SRFCHS&fmt=text&sdate=${y}-${z(m)}-01&edate=${y}-${z(m+1)}-01&limit=9999`)).text()}catch(e){p('IEM fail',y,m,e);continue}
+  for(const pr of t.split('\x03'))for(const b of pr.split('$$')){if(!/Fripp Island/.test(b))continue;const h=b.match(/\n\s*(\d{1,4}) (AM|PM) E[DS]T (\w{3}) (\w{3}) +(\d+) (\d{4})/);if(!h)continue;const d=`${h[6]}-${z(MO.indexOf(h[4])/3+1)}-${z(+h[5])}`,wd=new Date(d+'T12:00Z').getUTCDay();
+   const s=b.match(/\n\.([A-Z ]+?)\.\.\.([\s\S]*?)(?=\n\.[A-Z]|$)/);if(!s)continue;const r=s[2].match(/RIP CURRENT RISK\*?[ .]*([A-Z]+)/i);if(!r){bad++;continue}const v=R[r[1].toLowerCase()];if(v==null){bad++;continue}np++;
+   if(!/TODAY|AFTERNOON/.test(s[1])&&s[1].trim()!==WD[wd])continue;risk[d]=Math.max(risk[d]??0,v)}}
+ p('products parsed',np,'unparsed',bad,'days with same-day risk',Object.keys(risk).length);
+ const days={};for(const[a,b]of[['2023-01-01','2024-01-01'],['2024-01-01','2025-01-01'],['2025-01-01','2026-01-01'],['2026-01-01','2027-01-01']])try{const r=await fetch(`${E}time,${H},${T},${A}&time%3E=${a}&time%3C${b}&${H}%3E0`);if(!r.ok){p('buoy',a,r.status);continue}for(const[t,h,s,d]of(await r.json()).table.rows){const hr=+t.slice(11,13);if(hr<12||hr>=22||h>12||!(s>1&&s<26))continue;(days[t.slice(0,10)]??=[]).push([h*3.281,s,d])}}catch(e){p('buoy fail',a,e)}
+ const S={};for(const d in days){const a=days[d];if(a.length<6)continue;S[d]={h:med(a.map(x=>x[0])),t:med(a.map(x=>x[1])),d:med(a.map(x=>x[2]))}}
+ const J=Object.keys(S).filter(d=>risk[d]!=null).sort().map(d=>({d,y:d.slice(0,4),r:risk[d],...S[d]}));
+ p('buoy days',Object.keys(S).length,'first',Object.keys(S).sort()[0],'joined',J.length);
+ for(const y of['2023','2024','2025','2026','all']){const a=J.filter(x=>y==='all'||x.y===y);if(a.length)p(y,'days',a.length,'low/mod/high',[0,1,2].map(r=>a.filter(x=>x.r===r).length).join('/'))}
+ for(const r of[0,1,2]){const a=J.filter(x=>x.r===r);if(a.length)for(const k of['h','t','d'])p('risk',r,k,[.1,.25,.5,.75,.9].map(f=>q(a.map(x=>x[k]),f).toFixed(1)).join(' '))}
+ const W=Object.entries(S).filter(([d])=>/-(12|01|02|03)-/.test(d)).map(([d,x])=>x);
+ const C=[];for(const h of[2,2.5,3,3.5,4,4.5,5])C.push([`h>=${h}`,x=>x.h>=h]);
+ for(const e of[40,60,80,100,120,150,200])C.push([`h2t>=${e}`,x=>x.h*x.h*x.t>=e]);
+ for(const e of[15,18,20,22,25,28,32,36,40])C.push([`ht>=${e}`,x=>x.h*x.t>=e]);
+ for(const h of[2,2.5,3,3.5])for(const t of[7,8,9,10])C.push([`h>=${h}&t>=${t}`,x=>x.h>=h&&x.t>=t]);
+ p('\nrule | caught of mod+high | caught of high | alarms that were low (false share) | low days wrongly flagged | winter days flagged | per-year catch%/right%');
+ for(const[n,f]of C){const a=J.filter(f),P=J.filter(x=>x.r>0),Q=J.filter(x=>x.r>1),L=J.filter(x=>!x.r),pc=(x,y)=>y?Math.round(100*x/y)+'%':'-',tp=a.filter(x=>x.r).length;
+  p(n.padEnd(14),pc(tp,P.length),pc(Q.filter(f).length,Q.length),pc(a.length-tp,a.length),pc(a.length-tp,L.length),pc(W.filter(f).length,W.length),['2023','2024','2025','2026'].map(y=>{const b=a.filter(x=>x.y===y),c=P.filter(x=>x.y===y);return pc(b.filter(x=>x.r).length,c.length)+'/'+pc(b.filter(x=>x.r).length,b.length)}).join(' '))}
+ p('\nhigh days:',J.filter(x=>x.r>1).map(x=>`${x.d} ${x.h.toFixed(1)}ft ${x.t.toFixed(0)}s ${x.d2??''}`).join('; '));
+ p('winter days',W.length);
+}catch(e){p('ERR',e.stack)}
+document.getElementById('o').textContent=O.join('\n')+'\nfinished'})()</script>
