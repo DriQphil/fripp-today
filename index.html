@@ -58,7 +58,7 @@ footer{background:var(--sea);color:#fff;padding-block:18px 30px;font-size:15px}f
 <section class="night"><svg id="moon" viewBox="-34 -34 68 68" role="img"></svg><h2 id="sH">Tonight's stars</h2><div class="big" id="sBig">…</div><p id="sTxt"></p><div id="look"></div><dl id="sDl"></dl></section>
 </main>
 <footer><div class="wrap"><details><summary>Where these numbers come from</summary>
-<p>High and low tides are NOAA predictions for Fripps Inlet, in feet above average low water. The curve between them is an estimate. Wind and storms can push the real water higher or lower.</p>
+<p>High and low tides are NOAA predictions for Fripps Inlet, in feet above average low water. The curve between them is an estimate. Wind and storms can push the real water higher or lower. The weather effect estimates how much, at high tide, for about the next three days. It averages the National Weather Service water level forecasts for Fort Pulaski and Charleston, the gauges on either side of the island, and rounds to the nearest half foot. No official forecast is made for Fripp itself, so treat it as a rough guide.</p>
 <p>The measured tide comes from the gauge on Fripp Island, usually about half an hour behind. Around low tide it can differ from the prediction by half a foot or so even in calm weather, so high tides are the fairer comparison. Water temperature and today’s waves are measured at the buoy about four miles off Fripp Inlet, so the water at the beach may be warmer or cooler. Waves close together are choppy water raised by nearby wind. Waves 10 seconds or more apart are swell from distant storms, which carries more force and can bring stronger rip currents even on a sunny day. The tide, water and wave readings are shared by the Southeast Coastal Ocean Observing Regional Association (SECOORA).</p>
 <p>A day is flagged as a king tide when NOAA predicts 6.6 feet or more at Charleston Harbor, the level South Carolina uses for its king tide notices.</p>
 <p>Today’s picture shows this minute: the sun or moon where it is on its way from rising, at the left, to setting, at the right, and clouds and rain from the latest report at Hilton Head airport (or the Beaufort air station) together with the forecast for this part of the day. Pictures of later days show the daytime forecast. The water in the picture sits a little higher or lower with the tide. In the tide chart, night is shaded and the red line is now.</p>
@@ -430,7 +430,7 @@ const kf=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-di
 // Midnight on the island for a YYYY-MM-DD key, whatever time zone the visitor is in
 const mid=k=>{const b=Date.parse(k+'T04:00Z');return key(b)===k&&key(b-1)!==k?b:b+H};
 const addDay=(k,n)=>key(mid(k)+n*24*H+12*H);
-const D={fripp:null,chs:null,fc:null,grid:null,obs:null,past:null,sea:null,rip:null,gauge:null,wave:null,alerts:[],next:undefined,err:{}};let sel=null;
+const D={fripp:null,chs:null,fc:null,grid:null,obs:null,past:null,sea:null,rip:null,gauge:null,wave:null,surge:null,alerts:[],next:undefined,err:{}};let sel=null;
 
 /* ---- live data ---- */
 const get=async u=>{const c=new AbortController,t=setTimeout(()=>c.abort(),15e3);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}};
@@ -460,6 +460,15 @@ const sensor=async(id,cols,span)=>{try{const{table:{columnNames:c,rows}}=await g
 const gauge=()=>sensor('hohonu_10046_fripp_island',['water_surface_above_mllw'],15).then(o=>o&&o.water_surface_above_mllw.map(r=>({t:r.t,v:r.v*3.2808})).filter(r=>r.v>-6&&r.v<16));
 const WPER='sea_surface_wave_period_at_variance_spectral_density_maximum',WDIR='sea_surface_wave_from_direction_at_variance_spectral_density_maximum';
 const wave=()=>sensor('41067-frp2wave-4-nm-southeast-of',['sea_water_temperature','sea_surface_wave_significant_height',WPER,WDIR],3).then(o=>{if(!o)return o;const ht=o.sea_surface_wave_significant_height.at(-1),same=(c,hi)=>o[c].find(r=>r.t===ht?.t&&r.v>=0&&r.v<=hi)?.v;return{temp:o.sea_water_temperature.at(-1),ht,per:same(WPER,30),dir:same(WDIR,360)}});
+// Weather's share of the tide: forecasters' water level minus the moon-and-sun prediction, hour by hour, at the gauges on either side of the island
+const extra=(g,st)=>get(`https://api.water.noaa.gov/nwps/v1/gauges/${g}/stageflow/forecast`).then(async j=>{const f=(j.data||[]).filter(x=>x.primary>-20&&x.primary<30).map(x=>({t:Date.parse(x.validTime),v:x.primary}));if(j.primaryUnits!=='ft'||f.length<6||!(now()-Date.parse(j.issuedTime)<24*H))return[];
+ const day=t=>new Date(t).toISOString().slice(0,10).replace(/-/g,''),p=await get(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=FrippToday&begin_date=${day(f[0].t)}&end_date=${day(f.at(-1).t)}&datum=MLLW&station=${st}&time_zone=gmt&units=english&interval=h&format=json`),m=new Map(p.predictions.map(q=>[Date.parse(q.t.replace(' ','T')+'Z'),+q.v]));
+ return f.filter(x=>m.has(x.t)).map(x=>({t:x.t,v:x.v-m.get(x.t)}))}).catch(()=>[]);
+const surge=()=>Promise.all([extra('FPKG1','8670870'),extra('CHTS1','8665530')]);
+// Average of the two gauges around one high tide, to the nearest half foot, or null when neither forecast covers it
+function push(t){const a=(D.surge||[]).map(g=>g.filter(x=>Math.abs(x.t-t)<=1.5*H).map(x=>x.v)).filter(v=>v.length>1).map(v=>v.reduce((x,y)=>x+y)/v.length);return a.length?Math.round(a.reduce((x,y)=>x+y)/a.length*2)/2+0:null}
+function weatherEffect(his){const p=his.map(e=>({t:e.t,v:push(e.t)})).filter(e=>e.v!=null);if(!p.length)return null;const m=p.reduce((x,e)=>Math.abs(e.v)>Math.abs(x.v)?e:x);if(!m.v)return'Close to prediction';const d=Math.abs(m.v);
+ return`About ${d===.5?'half a foot':d+(d===1?' foot':' feet')} ${m.v>0?'above':'below'} prediction${p.every(e=>e.v===m.v)?'':' at '+clock(m.t)}`}
 const recent=(o,n,h)=>o&&n-o.t<h*H&&o.t-n<H/2?o:null;
 // Latest gauge reading, how the last high tide compared with its prediction, and a sentence when the difference is large.
 // Away from high tide the gauge runs up to about half a foot off the predicted curve, so only a big gap counts there
@@ -478,7 +487,7 @@ async function load(){if(S){Object.assign(D,S);render();return}if(busy)return;bu
   // wind and waves about three miles off the island
   part('sea',get(W+'points/32.29,-80.42').then(j=>j.properties.forecastGridData).catch(()=>W+'gridpoints/CHS/71,53').then(get).then(j=>({wind:spans(j.properties.windSpeed),wave:spans(j.properties.waveHeight)}))),
   part('rip',rips()),
-  part('gauge',gauge()),part('wave',wave()),
+  part('surge',surge()),part('gauge',gauge()),part('wave',wave()),
   part('obs',pressure()),
   part('past',reports()),
   part('alerts',get(W+`alerts/active?point=${LAT},${LNG}`).then(j=>j.features.map(f=>({e:f.properties.event,u:f.properties.ends||f.properties.expires,d:f.properties.description,i:f.properties.instruction}))))]);
@@ -624,8 +633,8 @@ function render(){const n=now(),today=key(n);if(!sel||sel<today)sel=today;const 
  const st=stars(sel),name=isT?'':wdl(a+12*H),K=!!king(sel);$('king').hidden=!K;
  // tide
  let head='';if(D.fripp){const ev=D.fripp.filter(e=>e.t>=a&&e.t<b),his=ev.filter(e=>e.k==='H');
-  if(isT){const nx=D.fripp.filter(e=>e.t>n),up=nx[0].k==='H',e=nx[0];head=`${up?'High':'Low'} tide at ${clock(e.t)}${key(e.t)!==today?' tomorrow':''}`;const m=Math.round((e.t-n)/6e4),M=measured(n);$('tBig').textContent=up?'Coming in':'Going out';$('tTxt').textContent=`About ${ft(level(n))} now, ${up?'high':'low'} in ${m>=60?Math.floor(m/60)+' hr ':''}${m%60} min.${M?.say||''}`;$('tDl').innerHTML=rows([[nx[0].k==='H'?'Next high':'Next low',clock(nx[0].t)+', '+ft(nx[0].v)],[nx[1].k==='H'?'Then high':'Then low',clock(nx[1].t)+', '+ft(nx[1].v)],...(M?[['Measured at '+clock(M.last.t),ft(M.last.v)]]:[]),...(M?.hi?[['Last high tide',ft(M.hi.v)+(Math.abs(M.hi.d)<.05?', as predicted':`, ${ft(Math.abs(M.hi.d))} ${M.hi.d>0?'above':'below'} prediction`)]]:[])])}
-  else{head=`${name}: high tide${his.length>1?'s':''} at ${his.map(e=>clock(e.t)).join(' and ')}`;const top=his.reduce((x,e)=>e.v>x.v?e:x,his[0]);$('tBig').textContent=ft(top.v)+' high';$('tTxt').textContent='The day’s highest water, at '+clock(top.t)+'.';$('tDl').innerHTML=rows(ev.map(e=>[e.k==='H'?'High':'Low',clock(e.t)+', '+ft(e.v)]))}
+  if(isT){const nx=D.fripp.filter(e=>e.t>n),up=nx[0].k==='H',e=nx[0];head=`${up?'High':'Low'} tide at ${clock(e.t)}${key(e.t)!==today?' tomorrow':''}`;const m=Math.round((e.t-n)/6e4),M=measured(n);$('tBig').textContent=up?'Coming in':'Going out';$('tTxt').textContent=`About ${ft(level(n))} now, ${up?'high':'low'} in ${m>=60?Math.floor(m/60)+' hr ':''}${m%60} min.${M?.say||''}`;$('tDl').innerHTML=rows([[nx[0].k==='H'?'Next high':'Next low',clock(nx[0].t)+', '+ft(nx[0].v)],[nx[1].k==='H'?'Then high':'Then low',clock(nx[1].t)+', '+ft(nx[1].v)],...[['Weather effect',weatherEffect(his.some(e=>e.t>n)?his.filter(e=>e.t>n):nx.filter(e=>e.k==='H').slice(0,1))]],...(M?[['Measured at '+clock(M.last.t),ft(M.last.v)]]:[]),...(M?.hi?[['Last high tide',ft(M.hi.v)+(Math.abs(M.hi.d)<.05?', as predicted':`, ${ft(Math.abs(M.hi.d))} ${M.hi.d>0?'above':'below'} prediction`)]]:[])])}
+  else{head=`${name}: high tide${his.length>1?'s':''} at ${his.map(e=>clock(e.t)).join(' and ')}`;const top=his.reduce((x,e)=>e.v>x.v?e:x,his[0]);$('tBig').textContent=ft(top.v)+' high';$('tTxt').textContent='The day’s highest water, at '+clock(top.t)+'.';$('tDl').innerHTML=rows([...ev.map(e=>[e.k==='H'?'High':'Low',clock(e.t)+', '+ft(e.v)]),['Weather effect',weatherEffect(his)]])}
   if(D.chs){const nk=D.chs.find(p=>p.k==='H'&&p.v>=KING&&key(p.t)>sel);$('tDl').innerHTML+=rows([['King tide',K?'Yes':'No'],['Next king tide',nk?(nk.t-n>300*24*H?mdy:md)(nk.t):D.next]])}
   else if(D.err.chs)$('tDl').innerHTML+=rows([['King tide','Not available']]);
  }else if(D.err.fripp){head='Tides aren’t loading';$('tBig').textContent='No reading';$('tTxt').textContent=fail}
@@ -653,6 +662,6 @@ if(S)$('share').hidden=true;
 if(!S){let seen;try{seen=localStorage.getItem('ack')}catch{}const a=$('ack');if(!seen&&a.showModal){a.showModal();$('ackB').onclick=()=>a.close();a.addEventListener('close',()=>{try{localStorage.setItem('ack','1')}catch{}})}}
 const ro=new ResizeObserver(draw);ro.observe(document.body);
 // Load a newer copy of the app when one is online; try each version once so it can never loop
-const VER='3bd9aedc07';async function fresh(){try{const v=(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();if(!/^[0-9a-f]{10}$/.test(v)||v===VER)return;let t;try{t=sessionStorage.getItem('tried');sessionStorage.setItem('tried',v)}catch{return}if(t===v)return;await fetch(location.pathname,{cache:'reload'}).catch(()=>{});location.replace(location.pathname+'?v='+v)}catch{}}
+const VER='693b6f0e3e';async function fresh(){try{const v=(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();if(!/^[0-9a-f]{10}$/.test(v)||v===VER)return;let t;try{t=sessionStorage.getItem('tried');sessionStorage.setItem('tried',v)}catch{return}if(t===v)return;await fetch(location.pathname,{cache:'reload'}).catch(()=>{});location.replace(location.pathname+'?v='+v)}catch{}}
 load();if(!S){fresh();setInterval(()=>document.hidden||fresh(),3e5);document.addEventListener('visibilitychange',()=>document.hidden||fresh());setInterval(()=>{if(!document.hidden)Object.keys(D.err).length?load():render()},6e4);setInterval(()=>document.hidden||load(),9e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(D.at||0)>6e5)load()})}
 }</script></body></html>

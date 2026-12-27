@@ -1,2 +1,0 @@
-<!doctype html><meta charset=utf-8><title>probe</title><pre id=o>running</pre><script>
-(async()=>{const o=[];for(const g of['FPKG1','CHTS1'])try{const r=await fetch(`https://api.water.noaa.gov/nwps/v1/gauges/${g}/stageflow/forecast`),j=await r.json();o.push(g+' OK '+r.status+' '+j.issuedTime+' '+j.primaryUnits+' n='+j.data.length)}catch(e){o.push(g+' FAIL '+e)}document.getElementById('o').textContent=o.join('\n')+'\ndone'})()</script>
