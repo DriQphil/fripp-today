@@ -1,0 +1,14 @@
+<!doctype html><meta charset=utf-8><pre id=o>running</pre><script>
+const U={
+ndfdxml:'https://digital.weather.gov/xml/sample_products/browser_interface/ndfdXMLclient.php?listLatLon=32.31,-80.49%2032.5,-80.3&product=time-series&wspd=wspd&wdir=wdir&wgust=wgust',
+graphical:'https://graphical.weather.gov/xml/sample_products/browser_interface/ndfdXMLclient.php?listLatLon=32.31,-80.49%2032.5,-80.3&product=time-series&wspd=wspd&wdir=wdir',
+nws:'https://api.weather.gov/points/32.31,-80.49',
+hourly:'https://api.weather.gov/points/32.31,-80.05',
+rtma:'https://mapservices.weather.noaa.gov/raster/rest/services/obs?f=json',
+ndfdsvc:'https://mapservices.weather.noaa.gov/raster/rest/services/NDFD?f=json',
+vecNDFD:'https://mapservices.weather.noaa.gov/vector/rest/services/forecasts?f=json',
+vobs:'https://mapservices.weather.noaa.gov/vector/rest/services/obs?f=json',
+hf:'https://erddap.secoora.org/erddap/search/index.json?searchFor=hrrr+wind',
+iem:'https://mesonet.agron.iastate.edu/geojson/network/SC_ASOS.geojson'};
+(async()=>{const r=[];for(const k in U){const t=performance.now();try{const x=await fetch(U[k]),b=await x.text();r.push(k+' '+x.status+' '+b.length+' '+Math.round(performance.now()-t)+'ms '+b.slice(0,900).replace(/\s+/g,' '))}catch(e){r.push(k+' FAIL '+e)}o.textContent=r.join('\n\n')}o.textContent+='\nDONE'})()
+</script>
