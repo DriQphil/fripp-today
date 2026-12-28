@@ -1,14 +1,10 @@
-<!doctype html><meta charset=utf-8><pre id=o>running</pre><script>
-const U={
-ndfdxml:'https://digital.weather.gov/xml/sample_products/browser_interface/ndfdXMLclient.php?listLatLon=32.31,-80.49%2032.5,-80.3&product=time-series&wspd=wspd&wdir=wdir&wgust=wgust',
-graphical:'https://graphical.weather.gov/xml/sample_products/browser_interface/ndfdXMLclient.php?listLatLon=32.31,-80.49%2032.5,-80.3&product=time-series&wspd=wspd&wdir=wdir',
-nws:'https://api.weather.gov/points/32.31,-80.49',
-hourly:'https://api.weather.gov/points/32.31,-80.05',
-rtma:'https://mapservices.weather.noaa.gov/raster/rest/services/obs?f=json',
-ndfdsvc:'https://mapservices.weather.noaa.gov/raster/rest/services/NDFD?f=json',
-vecNDFD:'https://mapservices.weather.noaa.gov/vector/rest/services/forecasts?f=json',
-vobs:'https://mapservices.weather.noaa.gov/vector/rest/services/obs?f=json',
-hf:'https://erddap.secoora.org/erddap/search/index.json?searchFor=hrrr+wind',
-iem:'https://mesonet.agron.iastate.edu/geojson/network/SC_ASOS.geojson'};
-(async()=>{const r=[];for(const k in U){const t=performance.now();try{const x=await fetch(U[k]),b=await x.text();r.push(k+' '+x.status+' '+b.length+' '+Math.round(performance.now()-t)+'ms '+b.slice(0,900).replace(/\s+/g,' '))}catch(e){r.push(k+' FAIL '+e)}o.textContent=r.join('\n\n')}o.textContent+='\nDONE'})()
+<!doctype html><meta charset=utf-8><pre id=o style="white-space:pre-wrap">running</pre><script>
+const S='https://mapservices.weather.noaa.gov/vector/rest/services/obs/surface_obs/MapServer';
+(async()=>{const r=[],say=x=>{r.push(x);o.textContent=r.join('\n\n')};
+try{const j=await(await fetch(S+'?f=json')).json();say(JSON.stringify((j.layers||[]).map(l=>[l.id,l.name,l.type,l.minScale])).slice(0,2500))
+const ids=j.layers.filter(l=>l.type==='Feature Layer').map(l=>l.id);
+for(const i of ids.slice(0,3).concat(ids.slice(-2))){const m=await(await fetch(S+'/'+i+'?f=json')).json();say(i+' '+m.name+' '+(m.fields||[]).map(f=>f.name).join(','))}
+for(const i of [ids[0],ids[ids.length-1]]){const t=performance.now(),q=await(await fetch(S+'/'+i+'/query?f=json&where=1%3D1&outFields=*&returnGeometry=true&outSR=4326&geometry=-81.6,31.6,-79.5,33.2&geometryType=esriGeometryEnvelope&inSR=4326')).json();say(i+' n='+(q.features||[]).length+' '+Math.round(performance.now()-t)+'ms '+JSON.stringify((q.features||[q]).slice(0,4)).slice(0,2500))}}catch(e){say('obs '+e)}
+const t0=performance.now();const out=await Promise.all([[69,54],[61,46],[77,54],[85,46],[93,54],[53,62],[61,62],[69,38],[77,70],[85,62],[93,38],[101,46],[45,54],[37,62],[85,78],[93,70],[53,46],[61,78],[61,30],[45,38]].map(async([x,y])=>{const t=performance.now();try{const q=await fetch(`https://api.weather.gov/gridpoints/CHS/${x},${y}`),b=await q.text(),j=JSON.parse(b),p=j.properties;return[x,y,q.status,b.length,Math.round(performance.now()-t),j.geometry?.coordinates?.[0]?.[0],p?.windSpeed?.values?.length,JSON.stringify(p?.windSpeed?.values?.[0]),JSON.stringify(p?.windDirection?.values?.[0]),p?.updateTime].join(' ')}catch(e){return x+','+y+' '+e}}));say(out.join('\n')+'\ntotal '+Math.round(performance.now()-t0));
+o.textContent+='\nDONE'})()
 </script>
